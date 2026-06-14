@@ -1,80 +1,176 @@
-# Plagiarism-detection-university
-# Similarity Check (Plagiarism Detection System)
+# Plagiarism Detection System for University Learning Management Systems
 
-A robust, multi-role Plagiarism Detection System designed for University Learning Management Systems. It utilizes a hybrid scoring engine (Semantic Encodings, Fingerprinting/Shingling, and Abstract Syntax Tree matching) to detect copied text and source code across student submissions.
+A robust, multi-role **Plagiarism Detection System** designed for university Learning Management Systems (LMS). The application employs a **hybrid similarity detection engine** that combines semantic analysis, fingerprinting techniques, and Abstract Syntax Tree (AST) matching to identify plagiarism in both text and source code submissions.
 
 ## Features
-*   **Role-Based Access**: Dedicated dashboards for Students, TAs, Instructors, and Admins.
-*   **Hybrid ML Engine**: Detects copy-pasting, paraphrasing (via Sentence Transformers), and code structure matching (via ASTs).
-*   **Concurrency Handling**: Advanced database transactions with row-level locking to prevent race conditions during grading.
-*   **Rich UI**: Modern React frontend with Tailwind CSS.
+
+* **Role-Based Access Control**
+
+  * Dedicated dashboards for **Students**, **Teaching Assistants (TAs)**, **Instructors**, and **Administrators** with role-specific functionality.
+
+* **Hybrid Detection Engine**
+
+  * **Semantic Similarity:** Uses Sentence Transformers to identify paraphrased or semantically similar content.
+  * **Fingerprinting & Shingling:** Detects direct copy-paste and near-duplicate text.
+  * **AST-Based Code Analysis:** Compares program structure rather than syntax to identify copied source code even after modifications.
+
+* **Concurrency-Safe Grading**
+
+  * Implements database transactions with **row-level locking** to prevent race conditions and ensure consistency during simultaneous grading operations.
+
+* **Modern User Interface**
+
+  * Built with **React** and **Tailwind CSS** for a responsive and intuitive user experience.
+
+---
 
 ## Prerequisites
-To run this project locally, you will need:
-*   [Python 3.10+](https://www.python.org/downloads/)
-*   [Node.js (v18+)](https://nodejs.org/)
-*   [MySQL Server](https://dev.mysql.com/downloads/mysql/)
+
+Before running the project locally, ensure the following software is installed:
+
+* Python 3.10 or later
+* Node.js v18 or later
+* MySQL Server
 
 ---
 
-## 1. Database Setup
+# 1. Database Setup
 
-1. Open your MySQL client (e.g., MySQL Workbench or CLI).
-2. Create the database:
-   ```sql
-   CREATE DATABASE project_db;
-   ```
-3. Import the provided database schema and routines:
-   ```bash
-   mysql -u root -p project_db < database_dump.sql
-   ```
-*(Note: Ensure your MySQL credentials match those in `backend/api/database.py`. By default, it expects user `root` and password `Daksh`.)*
+### Step 1: Create the Database
 
----
+Open MySQL Workbench or the MySQL CLI and execute:
 
-## 2. Backend Setup
+```sql
+CREATE DATABASE project_db;
+```
 
-The backend is built with FastAPI and requires several Machine Learning libraries.
+### Step 2: Import the Database Schema
 
-1. Open a terminal and navigate to the `backend` folder:
-   ```bash
-   cd backend
-   ```
-2. Create and activate a Python virtual environment:
-   ```bash
-   python -m venv venv
-   
-   # Windows
-   venv\Scripts\activate
-   # macOS/Linux
-   source venv/bin/activate
-   ```
-3. Install the required libraries:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Start the FastAPI server:
-   ```bash
-   uvicorn api.app:app --reload
-   ```
-The backend API will now be running on `http://localhost:8000`.
+Run the following command:
+
+```bash
+mysql -u root -p project_db < database_dump.sql
+```
+
+> **Note:** Ensure that your MySQL credentials match those specified in `backend/api/database.py`. By default, the application expects:
+>
+> * Username: `root`
+> * Password: `Daksh`
 
 ---
 
-## 3. Frontend Setup
+# 2. Backend Setup
 
-The frontend is a React application utilizing Tailwind CSS.
+The backend is implemented using **FastAPI** and includes machine learning components for plagiarism detection.
 
-1. Open a **new** terminal window and navigate to the `frontend` folder:
-   ```bash
-   cd frontend
-   ```
-2. Install all Node.js dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the development server:
-   ```bash
-   npm start
-   ```
-The web application will open automatically in your browser at `http://localhost:3000`.
+### Step 1: Navigate to the Backend Directory
+
+```bash
+cd backend
+```
+
+### Step 2: Create and Activate a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+**Windows**
+
+```bash
+venv\Scripts\activate
+```
+
+**macOS/Linux**
+
+```bash
+source venv/bin/activate
+```
+
+### Step 3: Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 4: Start the FastAPI Server
+
+```bash
+uvicorn api.app:app --reload
+```
+
+The backend API will be available at:
+
+```
+http://localhost:8000
+```
+
+---
+
+# 3. Frontend Setup
+
+The frontend is developed using **React** with **Tailwind CSS**.
+
+### Step 1: Open a New Terminal and Navigate to the Frontend Directory
+
+```bash
+cd frontend
+```
+
+### Step 2: Install Dependencies
+
+```bash
+npm install
+```
+
+### Step 3: Start the Development Server
+
+```bash
+npm start
+```
+
+The application will automatically launch in your browser at:
+
+```
+http://localhost:3000
+```
+
+---
+
+# Tech Stack
+
+### Frontend
+
+* React
+* Tailwind CSS
+
+### Backend
+
+* FastAPI
+* Python
+
+### Database
+
+* MySQL
+
+### Machine Learning & Similarity Detection
+
+* Sentence Transformers
+* Fingerprinting / Shingling
+* Abstract Syntax Tree (AST) Analysis
+
+### Concurrency & Data Integrity
+
+* Transaction Management
+* Row-Level Locking
+
+---
+
+# Project Highlights
+
+* Detects both textual and source code plagiarism.
+* Identifies paraphrased content using semantic embeddings.
+* Uses structural code comparison through AST matching.
+* Prevents grading conflicts with concurrency-safe database operations.
+* Supports multiple user roles with secure access control.
+* Provides a modern, responsive interface for an improved user experience.
