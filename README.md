@@ -1,176 +1,287 @@
-# Plagiarism Detection System for University Learning Management Systems
+# Plagiarism Detection System for University LMS
 
-A robust, multi-role **Plagiarism Detection System** designed for university Learning Management Systems (LMS). The application employs a **hybrid similarity detection engine** that combines semantic analysis, fingerprinting techniques, and Abstract Syntax Tree (AST) matching to identify plagiarism in both text and source code submissions.
+> A full-stack, role-based LMS module that catches copied **and disguised** work in student submissions by combining fingerprinting, AST structure analysis and semantic embeddings.
 
-## Features
+[![CI](https://github.com/Shivanshu-Kr-Singh/Plagiarism-detection-university/actions/workflows/ci.yml/badge.svg)](https://github.com/Shivanshu-Kr-Singh/Plagiarism-detection-university/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+![Sentence Transformers](https://img.shields.io/badge/Sentence--Transformers-SBERT-FF6F00)
 
-* **Role-Based Access Control**
+## Screenshots
 
-  * Dedicated dashboards for **Students**, **Teaching Assistants (TAs)**, **Instructors**, and **Administrators** with role-specific functionality.
+<!-- Replace with real captures. Suggested shots: login, student upload, TA similarity report, side-by-side HTML report, instructor dashboard. -->
 
-* **Hybrid Detection Engine**
-
-  * **Semantic Similarity:** Uses Sentence Transformers to identify paraphrased or semantically similar content.
-  * **Fingerprinting & Shingling:** Detects direct copy-paste and near-duplicate text.
-  * **AST-Based Code Analysis:** Compares program structure rather than syntax to identify copied source code even after modifications.
-
-* **Concurrency-Safe Grading**
-
-  * Implements database transactions with **row-level locking** to prevent race conditions and ensure consistency during simultaneous grading operations.
-
-* **Modern User Interface**
-
-  * Built with **React** and **Tailwind CSS** for a responsive and intuitive user experience.
+| Student upload | Similarity reports | Side-by-side report |
+| :---: | :---: | :---: |
+| ![Student dashboard](docs/screenshots/student.png) | ![TA dashboard](docs/screenshots/ta-reports.png) | ![Report viewer](docs/screenshots/report.png) |
 
 ---
 
-## Prerequisites
+## What it does
 
-Before running the project locally, ensure the following software is installed:
+Students upload assignments (PDF, DOCX, TXT or source code). When a file arrives, a background job compares it with every earlier submission for the same assignment, stores a similarity score, and renders an HTML report that highlights the shared passages. TAs and instructors review flagged pairs, grade submissions and manage courses. Admins manage users and enrollment.
 
-* Python 3.10 or later
-* Node.js v18 or later
-* MySQL Server
+## Why this project is interesting
 
----
+**Why a hybrid detector?** Each technique fails alone:
 
-# 1. Database Setup
+| Technique | Catches | Misses |
+| --- | --- | --- |
+| Fingerprints (k-gram hashing + winnowing) | Copy-paste, light edits, reordered blocks | Paraphrasing, renamed identifiers |
+| AST structure | Renamed variables, reformatting, changed comments | Rewritten logic, non-Python code |
+| Sentence embeddings | Paraphrased essays | Nothing reliably on code (every program "looks" similar) |
 
-### Step 1: Create the Database
+Combining them lets each cover the others' blind spots, and lets the weakest signal (embeddings on code) be gated instead of trusted.
 
-Open MySQL Workbench or the MySQL CLI and execute:
+**Why AST analysis instead of string matching for code?** A student can defeat string matching by renaming variables and reformatting. An AST contains only structure (loops, calls, assignments), so those edits change nothing. Identifier names and literals never reach the AST signature.
 
-```sql
-CREATE DATABASE project_db;
+**Why row-level locking for grading?** Two TAs can open the same submission. Without a lock, the later write silently overwrites the earlier grade. Grading runs inside a transaction and takes `SELECT ... FOR UPDATE NOWAIT` on the submission row. A second grader gets an immediate HTTP 409 instead of waiting on a lock or losing an update. The same pattern guards enrollment, assignment edits and password changes. The repo also includes an interactive demo of lock conflicts (`TransactionDemo`).
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["Frontend (React + Tailwind)"]
+        UI["Role dashboards<br/>Student / TA / Instructor / Admin"]
+        AX["axios interceptor<br/>attaches JWT"]
+    end
+
+    subgraph API["FastAPI backend"]
+        RBAC["Router-level RBAC<br/>require_roles(...)"]
+        R["Route modules<br/>auth / admin / instructor / ta / student"]
+        BG["Background task<br/>run_batch_plagiarism_check"]
+    end
+
+    subgraph Engine["Detection engine (backend/core)"]
+        EX["extraction<br/>PDF / DOCX / TXT / code"]
+        PP["preprocessing<br/>strip comments, rename identifiers"]
+        FP["fingerprinting<br/>k-grams + winnowing"]
+        AST["ASTComparator<br/>Python structure"]
+        SEM["SemanticComparator<br/>SBERT all-MiniLM-L6-v2"]
+        SC["Scoring + semantic gate<br/>verdict"]
+    end
+
+    DB[("MySQL<br/>row-level locks, transactions,<br/>unordered-pair unique key")]
+    FS[("File storage<br/>uploads + HTML reports")]
+
+    UI --> AX --> RBAC --> R
+    R --> DB
+    R -- "upload" --> FS
+    R -- "enqueue" --> BG
+    BG --> EX --> PP --> FP --> SC
+    PP --> AST --> SC
+    PP --> SEM --> SC
+    BG --> DB
+    BG --> FS
 ```
 
-### Step 2: Import the Database Schema
+## Technical highlights
 
-Run the following command:
+### Scoring formula
+
+Source code (Python, where an AST is available):
+
+```
+final = min(1, 0.5 × AST + 0.5 × fingerprint + 0.2 × semantic)
+```
+
+Other languages (C, C++, Java, JS, ...) have no AST parser, so the AST share moves to the fingerprint:
+
+```
+final = min(1, 0.8 × fingerprint + 0.2 × semantic)
+```
+
+Prose (PDF, DOCX, TXT):
+
+```
+final = 0.7 × semantic + 0.3 × fingerprint
+```
+
+Verdicts: `> 0.6` High, `> 0.3` Medium, otherwise Low. Every weight and threshold is a named constant in [`backend/core/config.py`](backend/core/config.py).
+
+The semantic term is a bonus that is clipped to 1.0. Without the clip, identical code would score 120%.
+
+### The semantic gate
+
+Embedding models rate any two programs as moderately similar, because both are "code". To stop that noise from flagging unrelated work, the semantic term is **zeroed when every structural signal is below 0.1** (AST < 0.1 *and* fingerprint < 0.1; for languages without an AST, fingerprint < 0.1). Embeddings can add evidence to a structural match. They cannot create one.
+
+### Fingerprinting
+
+Text is cut into overlapping k-grams (25 characters for code with whitespace removed, 5 words for prose). Each is hashed to 64 bits, and the **winnowing** algorithm keeps the minimum hash in every sliding window ([Schleimer et al., 2003](https://theory.stanford.edu/~aiken/publications/papers/sigmod03.pdf), the idea behind MOSS). Any shared substring longer than the guarantee threshold is certain to produce a shared fingerprint, and the stored set stays small. Only hash values are stored, not positions, so moving a function to another place in the file does not hide a match.
+
+### Code normalization and AST signature
+
+Before comparison, comments are stripped and user-defined identifiers are replaced by a single placeholder, so renaming variables or reordering functions does not change the fingerprints. For Python, the AST signature is a multiset of `(parent node type, child node type)` pairs compared with weighted Jaccard. Plain node-type sets are nearly identical for any two Python programs, while parent-child pairs carry the program's shape.
+
+### RBAC flow
+
+```
+POST /api/login ──► bcrypt verify ──► JWT { sub, username, role, exp }
+                                              │
+        every other request: Authorization: Bearer <JWT>
+                                              │
+        app.include_router(router, dependencies=[Depends(require_roles(...))])
+                                              │
+                    401 no/invalid/expired token   403 wrong role   200 otherwise
+```
+
+| Router | Allowed roles |
+| --- | --- |
+| `/api/admin/*` | Admin |
+| `/api/instructor/*` | Instructor, Admin |
+| `/api/ta/*` | TA, Instructor, Admin |
+| `/api/student/*` | Student, Admin |
+
+The role requirement is attached to the **router**, not to individual endpoints, so a new endpoint cannot be added without inheriting its router's rule. The React `ProtectedRoute` is only a convenience. The server is the authority.
+
+### Security
+
+- Passwords are hashed with **bcrypt** (per-password salt, configurable cost). Accounts that still hold plaintext are upgraded to bcrypt transparently on their next successful login.
+- Secrets and credentials come from environment variables (`.env`). The server refuses to issue tokens without a `JWT_SECRET` of at least 32 characters.
+- CORS origins are configurable through `CORS_ORIGINS` (defaults to `http://localhost:3000`).
+- Login compares against a dummy hash for unknown usernames, so response time does not reveal which usernames exist.
+- Uploads are limited to supported extensions. The "open file" endpoint only opens files inside the upload directory.
+- The SQL playground and lock demo are off unless `ENABLE_DEMO_TOOLS=true`. Even then, only admins can run writes and DDL is blocked.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, React Router, Tailwind CSS, axios |
+| Backend | FastAPI, Pydantic, PyJWT, bcrypt |
+| Database | MySQL 8 (InnoDB transactions, `FOR UPDATE NOWAIT`, triggers, generated columns) |
+| Detection | sentence-transformers (`all-MiniLM-L6-v2`), `ast`, PyMuPDF, python-docx |
+| Quality | pytest, ruff, GitHub Actions |
+| Deployment | Docker (multi-stage, non-root), docker-compose |
+
+## Getting started
+
+### Prerequisites
+
+Python 3.10+ (3.12 recommended), Node.js 18+, MySQL 8 (or Docker).
+
+### 1. Configure environment
 
 ```bash
-mysql -u root -p project_db < database_dump.sql
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # paste the output as JWT_SECRET
 ```
 
-> **Note:** Ensure that your MySQL credentials match those specified in `backend/api/database.py`. By default, the application expects:
->
-> * Username: `root`
-> * Password: `Daksh`
+Edit `.env` and set `DB_USER`, `DB_PASSWORD` and `JWT_SECRET`. `.env` is gitignored. No credentials are stored in the source code.
 
----
+### Option A: Docker (backend + MySQL)
 
-# 2. Backend Setup
+```bash
+docker compose up --build
+```
 
-The backend is implemented using **FastAPI** and includes machine learning components for plagiarism detection.
+The schema in `database/schema.sql` is loaded on first start. The API is at <http://localhost:8000> (docs at `/docs`, health at `/health`). Then run the frontend as in step 4.
 
-### Step 1: Navigate to the Backend Directory
+### Option B: Local setup
+
+**2. Database**
+
+```bash
+mysql -u root -p -e "CREATE DATABASE project_db CHARACTER SET utf8mb4;"
+mysql -u root -p project_db < database/schema.sql
+```
+
+Use the same `DB_*` values in `.env` as your MySQL account. A dedicated user is better than `root`:
+
+```sql
+CREATE USER 'plagiarism_app'@'localhost' IDENTIFIED BY 'your-password';
+GRANT ALL PRIVILEGES ON project_db.* TO 'plagiarism_app'@'localhost';
+```
+
+**3. Backend**
 
 ```bash
 cd backend
-```
-
-### Step 2: Create and Activate a Virtual Environment
-
-```bash
-python -m venv venv
-```
-
-**Windows**
-
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux**
-
-```bash
-source venv/bin/activate
-```
-
-### Step 3: Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### Step 4: Start the FastAPI Server
-
-```bash
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                       # first run downloads the ~90 MB SBERT model
 uvicorn api.app:app --reload
 ```
 
-The backend API will be available at:
-
-```
-http://localhost:8000
-```
-
----
-
-# 3. Frontend Setup
-
-The frontend is developed using **React** with **Tailwind CSS**.
-
-### Step 1: Open a New Terminal and Navigate to the Frontend Directory
+**4. Frontend**
 
 ```bash
 cd frontend
-```
-
-### Step 2: Install Dependencies
-
-```bash
 npm install
+npm start                                              # http://localhost:3000
 ```
 
-### Step 3: Start the Development Server
+### Demo accounts
+
+The seed data ships with sample users. Their passwords are stored as bcrypt hashes. **For local demos only, change them before deploying anywhere.**
+
+| Role | Username | Password |
+| --- | --- | --- |
+| Admin | `admin_user` | `admin_hash` |
+| Instructor | `prof_mukesh` | `hash_mukesh` |
+| TA | `ashwini_ta` | `hash_ashwini` |
+| Student | `daksh_student` | `hash_daksh` |
+
+To use the in-app SQL playground and lock demo, set `ENABLE_DEMO_TOOLS=true` in `.env`.
+
+### Tests and lint
 
 ```bash
-npm start
+cd backend
+pip install -r requirements-dev.txt     # no PyTorch needed: the embedding model is mocked
+pytest
+ruff check .
 ```
 
-The application will automatically launch in your browser at:
+## Repository structure
 
 ```
-http://localhost:3000
+.
+├── backend/
+│   ├── api/                  # FastAPI app: routers, auth, settings, DB access
+│   │   ├── app.py            #   app factory, CORS, router-level RBAC, /health
+│   │   ├── security.py       #   bcrypt, JWT, require_roles()
+│   │   ├── settings.py       #   env-driven configuration
+│   │   └── routes_*.py       #   auth / admin / instructor / ta / student / tools
+│   ├── core/                 # Detection engine
+│   │   ├── engine.py         #   scoring pipeline, semantic gate, verdicts
+│   │   ├── config.py         #   all weights and thresholds
+│   │   ├── exceptions.py     #   PlagiarismEngineError hierarchy
+│   │   ├── extraction.py, preprocessing.py, shingling.py,
+│   │   │   fingerprinting.py, embedding_similarity.py, similarity_metrics.py
+│   ├── code_analysis/        # AST comparator (Python)
+│   ├── utils/visualizer.py   # side-by-side HTML report
+│   ├── tests/                # pytest suite (model mocked)
+│   ├── Dockerfile, requirements*.txt, pyproject.toml
+├── frontend/                 # React + Tailwind dashboards
+├── database/schema.sql       # schema, triggers and demo data (UTF-8)
+├── docs/screenshots/
+├── .github/workflows/ci.yml  # ruff + pytest + docker build
+├── docker-compose.yml
+├── .env.example
+└── LICENSE
 ```
 
----
+## Known limitations
 
-# Tech Stack
+- Several endpoints still take a `user_id` / `student_id` from the request. The role check is enforced server-side, but a user could pass another user's ID *within their own role's endpoints*. The next step is deriving it from the token everywhere. (`/api/change-password` and `/api/student/submit` already do.)
+- The JWT is kept in `localStorage`, which is exposed to XSS. An HttpOnly cookie would be safer.
+- The frontend's API base URL (`http://localhost:8000`) is hardcoded.
+- The AST signature supports Python only. Other languages use fingerprints and embeddings.
+- Because all identifiers collapse to one placeholder, two programs with the same shape but different variable use look closer than they are. The AST and semantic signals partly offset this.
 
-### Frontend
+## Future improvements
 
-* React
-* Tailwind CSS
+1. **Language-agnostic AST** with [tree-sitter](https://tree-sitter.github.io/), so Java, C++ and JavaScript get the same structural signal as Python.
+2. **Task queue** (Celery/RQ + Redis) instead of FastAPI background tasks, so the heavy comparison survives restarts and scales across workers.
+3. **Candidate pruning with an inverted index** over fingerprints (or MinHash/LSH), so a new submission is compared only with likely matches instead of all `n` earlier ones.
+4. **Token-derived identity everywhere, refresh tokens and rate limiting** on login.
+5. **Cross-term corpus and web sources**: keep fingerprints of past semesters and optionally check against public repositories.
 
-### Backend
+## License
 
-* FastAPI
-* Python
-
-### Database
-
-* MySQL
-
-### Machine Learning & Similarity Detection
-
-* Sentence Transformers
-* Fingerprinting / Shingling
-* Abstract Syntax Tree (AST) Analysis
-
-### Concurrency & Data Integrity
-
-* Transaction Management
-* Row-Level Locking
-
----
-
-# Project Highlights
-
-* Detects both textual and source code plagiarism.
-* Identifies paraphrased content using semantic embeddings.
-* Uses structural code comparison through AST matching.
-* Prevents grading conflicts with concurrency-safe database operations.
-* Supports multiple user roles with secure access control.
-* Provides a modern, responsive interface for an improved user experience.
+Released under the [MIT License](LICENSE).
