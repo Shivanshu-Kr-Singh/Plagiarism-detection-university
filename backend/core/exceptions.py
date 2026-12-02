@@ -19,3 +19,23 @@ class UnsupportedFileTypeError(ExtractionError, ValueError):
 
 class IncomparableFilesError(PlagiarismEngineError):
     """Two files cannot be meaningfully compared (e.g. prose vs. source code)."""
+
+
+class IndexingError(PlagiarismEngineError):
+    """A document could not be added to, or removed from, a similarity index."""
+
+
+class ModelNotFittedError(PlagiarismEngineError):
+    """A model that must be fitted first (e.g. TF-IDF/LSA) was used before ``fit``."""
+
+
+class ModelLoadError(PlagiarismEngineError):
+    """A pretrained model or its weights could not be loaded."""
+
+
+class GraphBuildError(PlagiarismEngineError):
+    """A similarity graph or program-dependence graph could not be built."""
+
+
+class ExplanationError(PlagiarismEngineError):
+    """A score explanation could not be produced."""

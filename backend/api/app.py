@@ -8,6 +8,8 @@ from . import settings
 from .database import get_db_connection
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
+from .routes_explain import router as explain_router
+from .routes_graph import router as graph_router
 from .routes_instructor import router as instructor_router
 from .routes_student import router as student_router
 from .routes_ta import router as ta_router
@@ -70,3 +72,11 @@ app.include_router(
     dependencies=[Depends(require_roles("Student", "Admin"))],
 )
 app.include_router(tools_router, prefix="/api/tools", tags=["Demo tools"])
+app.include_router(
+    graph_router, prefix="/api/graph", tags=["Collusion graph"],
+    dependencies=[Depends(require_roles("TA", "Instructor", "Admin"))],
+)
+app.include_router(
+    explain_router, prefix="/api/explain", tags=["Explainability"],
+    dependencies=[Depends(require_roles("TA", "Instructor", "Admin"))],
+)

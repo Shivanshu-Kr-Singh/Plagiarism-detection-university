@@ -1,11 +1,15 @@
 """Semantic (meaning-level) similarity using Sentence-BERT embeddings."""
 
+import hashlib
 import logging
+from collections import OrderedDict
 from typing import Any
 
 from core.config import SEMANTIC_CHUNK_WORDS, SEMANTIC_MODEL_NAME
 
 logger = logging.getLogger(__name__)
+
+_CACHE_SIZE = 512
 
 
 class SemanticComparator:
@@ -24,6 +28,7 @@ class SemanticComparator:
 
         logger.info("Loading semantic model %s", model_name)
         self.model: Any = SentenceTransformer(model_name)
+        self._cache: OrderedDict[str, Any] = OrderedDict()
 
     @staticmethod
     def _chunk(text: str, words_per_chunk: int = SEMANTIC_CHUNK_WORDS) -> list[str]:
@@ -35,10 +40,21 @@ class SemanticComparator:
         ]
 
     def _embed(self, text: str) -> Any:
-        """Embed a document as the mean of its chunk embeddings."""
-        chunks = self._chunk(text)
-        embeddings = self.model.encode(chunks, convert_to_tensor=True)
-        return embeddings.mean(dim=0)
+        """Embed a document as the mean of its chunk embeddings.
+
+        Results are cached by content hash. In a batch run every document is
+        compared with many others, so this turns O(pairs) encodings into
+        O(documents).
+        """
+        key = hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()
+        if key in self._cache:
+            self._cache.move_to_end(key)
+            return self._cache[key]
+        embedding = self.model.encode(self._chunk(text), convert_to_tensor=True).mean(dim=0)
+        self._cache[key] = embedding
+        if len(self._cache) > _CACHE_SIZE:
+            self._cache.popitem(last=False)
+        return embedding
 
     def calculate_semantic_similarity(self, text1: str, text2: str) -> float:
         """Compute the cosine similarity between two documents.

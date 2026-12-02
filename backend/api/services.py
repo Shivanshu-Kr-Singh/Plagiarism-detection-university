@@ -30,8 +30,10 @@ def get_reports_dir() -> str:
 def _get_engine():
     """Lazy-load the ML engine so it's only initialized once."""
     if not hasattr(_get_engine, '_instance'):
-        from core.engine import PlagiarismEngine
-        _get_engine._instance = PlagiarismEngine()
+        from core.engine import EngineConfig, PlagiarismEngine
+        _get_engine._instance = PlagiarismEngine(
+            EngineConfig(use_codebert=settings.USE_CODEBERT, use_gnn=settings.USE_GNN)
+        )
     return _get_engine._instance
 
 

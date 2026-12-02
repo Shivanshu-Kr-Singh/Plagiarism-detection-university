@@ -1,4 +1,4 @@
-# Everything except the ML model. Enough to run the unit-test suite and CI.
+# Everything except PyTorch and the ML models. Enough to run the unit-test suite and CI.
 fastapi==0.136.0
 uvicorn==0.44.0
 python-multipart==0.0.26
@@ -9,3 +9,10 @@ python-docx==1.2.0
 bcrypt==5.0.0
 PyJWT==2.15.1
 python-dotenv==1.2.4
+
+# Detection engine (versions tested together on Python 3.12)
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1       # TF-IDF, LSA (TruncatedSVD), DBSCAN
+networkx==3.7             # similarity graph, spanning tree, Louvain communities
+datasketch==2.0.0         # MinHash + LSH

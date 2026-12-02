@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '../components/Toast';
 import Sidebar from '../components/Sidebar';
 import ReportViewer from '../components/ReportViewer';
+import CollusionGraph from '../components/CollusionGraph';
 import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
@@ -21,6 +22,7 @@ const MENU = [
   { id: 'assignments', label: 'Create Assignment',  icon: '📝' },
   { id: 'view',        label: 'Submissions',         icon: '📥' },
   { id: 'reports',     label: 'Similarity Reports',  icon: '🔍' },
+  { id: 'graph',       label: 'Collusion Graph',     icon: '🕸' },
   { id: 'ta',          label: 'Assign TA',           icon: '🎓' },
   { id: 'students',    label: 'Student Groups',      icon: '👥' },
   { id: 'tagroups',    label: 'TA Groups',           icon: '🏷️' },
@@ -321,7 +323,7 @@ const InstructorDashboard = () => {
     </div>
   );
 
-  const isWide = activeMenu === 'view' || activeMenu === 'reports';
+  const isWide = activeMenu === 'view' || activeMenu === 'reports' || activeMenu === 'graph';
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors duration-200">
@@ -560,6 +562,18 @@ const InstructorDashboard = () => {
                         )
                   }
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* -- COLLUSION GRAPH --------------------------------------------- */}
+          {activeMenu === 'graph' && (
+            <div className="flex flex-col lg:flex-row gap-6">
+              <InstrLeftPanel courses={courses} viewCourse={viewCourse} onCourseSelect={setViewCourse}
+                viewAssignments={viewAssignments} viewAssignmentId={viewAssignmentId}
+                onAssignmentSelect={setViewAssignmentId} isLoadingAssignments={isLoadingAssignments} />
+              <div className="flex-1 min-w-0">
+                <CollusionGraph assignmentId={viewAssignmentId} />
               </div>
             </div>
           )}

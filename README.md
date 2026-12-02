@@ -118,6 +118,15 @@ Text is cut into overlapping k-grams (25 characters for code with whitespace rem
 
 Before comparison, comments are stripped and user-defined identifiers are replaced by a single placeholder, so renaming variables or reordering functions does not change the fingerprints. For Python, the AST signature is a multiset of `(parent node type, child node type)` pairs compared with weighted Jaccard. Plain node-type sets are nearly identical for any two Python programs, while parent-child pairs carry the program's shape.
 
+### Scaling, collusion graphs and explanations
+
+Beyond pairwise scoring, the engine analyses a whole assignment (details, measurements and limits in [UPGRADES.md](UPGRADES.md)):
+
+- **MinHash LSH + TF-IDF/LSA** pick candidate pairs, so large classes do not need every pair compared. On a 60-submission synthetic test this cut 1770 full comparisons to 152 and still found all 6 planted copies.
+- **Louvain community detection** groups students whose work is mutually similar. The earliest submission is the probable source, and a maximum spanning tree oriented by timestamp gives the probable copy chain. `GET /api/graph/assignment/{id}/collusion` returns it, and `/network` returns a D3/Cytoscape-ready graph. The instructor dashboard has a **Collusion Graph** tab that draws it and offers an **Explain this flag** button on each link.
+- **Exact Shapley explanations** say which signal raised each score and by how much (`POST /api/explain/compare`), so a flag can be defended in a review.
+- **Optional deep models** (CodeBERT, a program-dependence-graph network, a Siamese head) are implemented and tested but off by default, because their value on real data is unproven.
+
 ### RBAC flow
 
 ```
@@ -136,6 +145,7 @@ POST /api/login ──► bcrypt verify ──► JWT { sub, username, role, exp
 | `/api/instructor/*` | Instructor, Admin |
 | `/api/ta/*` | TA, Instructor, Admin |
 | `/api/student/*` | Student, Admin |
+| `/api/graph/*`, `/api/explain/*` | TA, Instructor, Admin |
 
 The role requirement is attached to the **router**, not to individual endpoints, so a new endpoint cannot be added without inheriting its router's rule. The React `ProtectedRoute` is only a convenience. The server is the authority.
 
@@ -155,7 +165,7 @@ The role requirement is attached to the **router**, not to individual endpoints,
 | Frontend | React 19, React Router, Tailwind CSS, axios |
 | Backend | FastAPI, Pydantic, PyJWT, bcrypt |
 | Database | MySQL 8 (InnoDB transactions, `FOR UPDATE NOWAIT`, triggers, generated columns) |
-| Detection | sentence-transformers (`all-MiniLM-L6-v2`), `ast`, PyMuPDF, python-docx |
+| Detection | sentence-transformers (`all-MiniLM-L6-v2`), datasketch (MinHash/LSH), scikit-learn (LSA, DBSCAN), NetworkX (Louvain), `ast`, PyMuPDF, python-docx |
 | Quality | pytest, ruff, GitHub Actions |
 | Deployment | Docker (multi-stage, non-root), docker-compose |
 
@@ -163,7 +173,7 @@ The role requirement is attached to the **router**, not to individual endpoints,
 
 ### Prerequisites
 
-Python 3.10+ (3.12 recommended), Node.js 18+, MySQL 8 (or Docker).
+Python 3.12+, Node.js 18+, MySQL 8 (or Docker).
 
 ### 1. Configure environment
 
@@ -235,6 +245,9 @@ cd backend
 pip install -r requirements-dev.txt     # no PyTorch needed: the embedding model is mocked
 pytest
 ruff check .
+
+cd ../frontend
+npm test -- --watchAll=false   # graph component tests
 ```
 
 ## Repository structure
@@ -253,6 +266,10 @@ ruff check .
 │   │   ├── exceptions.py     #   PlagiarismEngineError hierarchy
 │   │   ├── extraction.py, preprocessing.py, shingling.py,
 │   │   │   fingerprinting.py, embedding_similarity.py, similarity_metrics.py
+│   │   ├── minhash_lsh.py, tfidf_lsa.py, clustering.py     # candidate retrieval
+│   │   ├── similarity_graph.py, collusion_detector.py      # graph layer
+│   │   ├── explainer.py                                    # Shapley explanations
+│   │   └── codebert_similarity.py, siamese_network.py, pdg_gnn.py  # optional deep models
 │   ├── code_analysis/        # AST comparator (Python)
 │   ├── utils/visualizer.py   # side-by-side HTML report
 │   ├── tests/                # pytest suite (model mocked)
@@ -260,6 +277,7 @@ ruff check .
 ├── frontend/                 # React + Tailwind dashboards
 ├── database/schema.sql       # schema, triggers and demo data (UTF-8)
 ├── docs/screenshots/
+├── UPGRADES.md               # every algorithm added, why, and measured behaviour
 ├── .github/workflows/ci.yml  # ruff + pytest + docker build
 ├── docker-compose.yml
 ├── .env.example
@@ -278,9 +296,10 @@ ruff check .
 
 1. **Language-agnostic AST** with [tree-sitter](https://tree-sitter.github.io/), so Java, C++ and JavaScript get the same structural signal as Python.
 2. **Task queue** (Celery/RQ + Redis) instead of FastAPI background tasks, so the heavy comparison survives restarts and scales across workers.
-3. **Candidate pruning with an inverted index** over fingerprints (or MinHash/LSH), so a new submission is compared only with likely matches instead of all `n` earlier ones.
+3. **Close the instructor feedback loop.** Record confirm/reject decisions and use them to train the Siamese head and to re-measure the CodeBERT and GNN calibration on real submissions.
 4. **Token-derived identity everywhere, refresh tokens and rate limiting** on login.
 5. **Cross-term corpus and web sources**: keep fingerprints of past semesters and optionally check against public repositories.
+6. **Richer graph interactions**: highlight a copy chain on the graph, and export a group's evidence as a PDF for a review hearing.
 
 ## License
 

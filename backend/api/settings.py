@@ -60,4 +60,8 @@ REPORTS_DIR = Path(os.getenv("REPORTS_DIR", str(BACKEND_DIR / "data" / "reports"
 # off unless explicitly enabled.
 ENABLE_DEMO_TOOLS: bool = _bool("ENABLE_DEMO_TOOLS", False)
 
+# Heavy optional models (CodeBERT ~500 MB download, PDG graph network).
+USE_CODEBERT: bool = _bool("USE_CODEBERT", False)
+USE_GNN: bool = _bool("USE_GNN", False)
+
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()

@@ -48,3 +48,44 @@ CODE_EXTENSIONS: frozenset[str] = frozenset(
     {".py", ".cpp", ".c", ".java", ".js", ".ts", ".go", ".rs"}
 )
 AST_EXTENSIONS: frozenset[str] = frozenset({".py"})
+
+# --- Phase 1: candidate retrieval -----------------------------------------
+MINHASH_SHINGLE_SIZE: int = 5
+MINHASH_NUM_PERM: int = 128
+MINHASH_LSH_THRESHOLD: float = 0.4
+LSA_COMPONENTS: int = 100
+LSA_SIMILARITY_THRESHOLD: float = 0.3
+LSA_CANDIDATES_TOP_K: int = 10
+# Up to this many submissions, every pair is compared. Pruning only pays off
+# on larger classes and can only lose true matches, so small classes skip it.
+BRUTE_FORCE_MAX_SUBMISSIONS: int = 25
+
+# --- Phase 1: clustering ---------------------------------------------------
+DBSCAN_EPS: float = 0.35
+DBSCAN_MIN_SAMPLES: int = 2
+
+# --- Phase 2: collusion graph ----------------------------------------------
+GRAPH_EDGE_THRESHOLD: float = 0.4
+BATCH_FLAG_THRESHOLD: float = 0.6
+COLLUSION_HIGH_SIZE: int = 4
+COLLUSION_HIGH_AVG_SIMILARITY: float = 0.75
+COLLUSION_MEDIUM_AVG_SIMILARITY: float = 0.5
+
+# --- Phase 3: deep models (all optional) ------------------------------------
+CODEBERT_MODEL_NAME: str = "microsoft/codebert-base"
+CODEBERT_MAX_TOKENS: int = 512
+# Cosine after centring on reference programs. Measured on a handful of sample
+# programs: unrelated ~0.65, different algorithm ~0.94, copies ~1.0. Scores are
+# rescaled: (cos - baseline) / (1 - baseline). Re-measure on your own data.
+CODEBERT_COSINE_BASELINE: float = 0.65
+GNN_HIDDEN_DIM: int = 64
+# Tuned on five hand-made cases only; NOT validated on real submissions.
+GNN_COSINE_BASELINE: float = 0.6
+
+# --- Phase 4: explainability -----------------------------------------------
+# Typical feature values of unrelated submissions; the reference point that
+# Shapley contributions are measured against.
+EXPLAIN_BASELINE_CODE: dict[str, float] = {"semantic": 0.65, "fingerprint": 0.0, "ast": 0.15}
+EXPLAIN_BASELINE_TEXT: dict[str, float] = {"semantic": 0.05, "fingerprint": 0.0, "ast": 0.0}
+EXPLAIN_DOMINANT_SHARE: float = 0.4
+EXPLAIN_EXACT_COPY_VALUE: float = 0.5

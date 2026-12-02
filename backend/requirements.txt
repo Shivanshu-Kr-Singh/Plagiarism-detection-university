@@ -1,2 +1,5 @@
 -r requirements-base.txt
+
+# PyTorch is installed first from the CPU index in the Dockerfile; transformers
+# (needed by the optional CodeBERT model) arrives with sentence-transformers.
 sentence-transformers==5.4.1
