@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { STATIC_DEMO } from './config';
 import { ToastProvider } from './components/Toast';
 import { ThemeProvider } from './context/ThemeContext';
 import Login from './pages/Login';
@@ -7,6 +8,9 @@ import AdminDashboard from './pages/AdminDashboard';
 import InstructorDashboard from './pages/InstructorDashboard';
 import TADashboard from './pages/TADashboard';
 import StudentDashboard from './pages/StudentDashboard';
+
+// A plain file host cannot rewrite unknown paths to index.html, so the static demo routes with "#/".
+const Router = STATIC_DEMO ? HashRouter : BrowserRouter;
 
 // UX guard only: it keeps users out of dashboards that are not theirs. The real
 // enforcement happens on the server, where every API router checks the JWT's role.

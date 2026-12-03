@@ -48,6 +48,7 @@ const ForceGraph = ({
   const positionsRef = useRef(new Map());
   const zoomLevelRef = useRef(1);
   const hoverRef = useRef(null);
+  const userZoomedRef = useRef(false); // true once the viewer zooms or pans by hand
   const highlightRef = useRef(() => {});
   const fitRef = useRef(() => {});
   const handlers = useRef({});
@@ -197,6 +198,7 @@ const ForceGraph = ({
       const x1 = Math.max(...xs) + pad;
       const y0 = Math.min(...ys) - pad;
       const y1 = Math.max(...ys) + pad;
+      userZoomedRef.current = false;
       const { w, h } = size();
       const k = Math.min(MAX_ZOOM / 2, Math.max(MIN_ZOOM, Math.min(w / (x1 - x0), h / (y1 - y0))));
       const transform = zoomIdentity.translate(w / 2 - (k * (x0 + x1)) / 2, h / 2 - (k * (y0 + y1)) / 2).scale(k);
@@ -208,6 +210,7 @@ const ForceGraph = ({
       .extent(() => { const { w, h } = size(); return [[0, 0], [w, h]]; })
       .scaleExtent([MIN_ZOOM, MAX_ZOOM])
       .on('zoom', (event) => {
+        if (event.sourceEvent) userZoomedRef.current = true; // wheel, drag or pinch; not our own fit()
         viewport.attr('transform', event.transform);
         const before = zoomLevelRef.current >= LABEL_MIN_ZOOM;
         zoomLevelRef.current = event.transform.k;
@@ -231,7 +234,11 @@ const ForceGraph = ({
     if (hadLayout) simulation.alpha(0.5).restart();
     else simulation.alpha(0.12).restart();
 
+    // After the graph has morphed into its new shape, bring it back into view (unless the viewer has taken over).
+    const refit = hadLayout ? setTimeout(() => { if (!userZoomedRef.current) fit(true); }, 1500) : null;
+
     return () => {
+      clearTimeout(refit);
       simulation.stop();
       svg.on('.zoom', null).on('click.background', null);
       viewport.selectAll('*').remove();

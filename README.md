@@ -14,14 +14,9 @@
 
 ## Live demo
 
-A read-only copy with a 50-student class runs in a single container (site, API, database and model). Visitors press **Explore as instructor** and land on the interactive collusion graph: zoom, drag, change the similarity threshold, open any student's paper and ask for an explanation. Nothing can be changed.
+**[Open the live demo](https://shivanshu-kr-singh.github.io/Plagiarism-detection-university/)**, then press **Explore as instructor**. It is a read-only copy with a mock class of 50 students and one research paper each. You land on the interactive collusion graph: scroll to zoom, drag nodes, move the similarity slider, click a student to read their paper, and click a link to see why it was flagged. Nothing you do is saved.
 
-```bash
-docker build -f demo/Dockerfile -t plagiarism-demo .
-docker run --rm -p 7860:7860 plagiarism-demo        # http://localhost:7860
-```
-
-To publish it at a public link for free (Hugging Face Spaces, 16 GB RAM), follow [demo/README.md](demo/README.md). A GitHub Action redeploys it on every push.
+The page is static, served free from GitHub Pages with no server behind it. The browser replays results recorded from the real engine (the graph at every slider position, all 50 papers and every explanation), so it never sleeps and needs no account. A full container with the live backend is also included (`demo/Dockerfile`). Setup for both is in [demo/README.md](demo/README.md).
 
 ## Screenshots
 

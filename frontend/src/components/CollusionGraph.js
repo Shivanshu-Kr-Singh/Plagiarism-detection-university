@@ -41,11 +41,17 @@ const CollusionGraph = ({ assignmentId }) => {
   const [explaining, setExplaining] = useState(false);
   const [viewer, setViewer] = useState(null); // {loading, error, data}
 
+  // A different assignment is a different graph: drop everything. A new cut-off keeps the current
+  // graph on screen (and the selected student) while the new links load, so it morphs instead of blinking out.
+  useEffect(() => {
+    setData(null);
+    setSelectedNode(null);
+  }, [assignmentId]);
+
   useEffect(() => {
     if (!assignmentId) return undefined;
     let cancelled = false;
     setLoading(true);
-    setSelectedNode(null);
     setSelectedEdge(null);
     setExplanation(null);
     axios
@@ -127,12 +133,13 @@ const CollusionGraph = ({ assignmentId }) => {
             className="w-32"
           />
           <span className="w-10 text-gray-900 dark:text-white">{Math.round(threshold * 100)}%</span>
+          <span className="w-16 font-normal text-gray-400" aria-live="polite">{loading && data ? 'Updating…' : ''}</span>
         </label>
       </div>
 
       {!assignmentId ? (
         <p className="p-8 text-center text-sm text-gray-400">Select an assignment to see its graph.</p>
-      ) : loading ? (
+      ) : loading && !data ? (
         <p className="p-8 text-center text-sm text-gray-400">Loading graph…</p>
       ) : !data ? (
         <p className="p-8 text-center text-sm text-gray-400">No graph available.</p>

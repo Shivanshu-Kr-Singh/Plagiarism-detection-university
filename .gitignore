@@ -29,3 +29,6 @@ npm-debug.log*
 
 # Models cache
 .cache/
+
+# Copied from demo/static-data at build time (see .github/workflows/deploy-pages.yml)
+frontend/public/demo-data/

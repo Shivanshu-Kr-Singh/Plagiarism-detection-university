@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { useTheme } from '../context/ThemeContext';
 import axios from 'axios';
-import { API_BASE, DEMO, DEMO_ACCOUNT } from '../config';
+import { API_BASE, DEMO, DEMO_ACCOUNT, STATIC_DEMO } from '../config';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -127,6 +127,12 @@ const Login = () => {
                 A mock class of 50 students and one research paper each, with real similarity scores. Click through the
                 collusion graph, open a student&apos;s paper and ask for an explanation. Nothing you do is saved.
               </p>
+              {STATIC_DEMO && (
+                <p className="text-[11px] text-indigo-800/70 dark:text-indigo-200/70 mt-2">
+                  This copy runs entirely in your browser and replays results recorded from the real engine, so it works
+                  without a server.
+                </p>
+              )}
               <button type="button" disabled={loading} onClick={() => signIn(DEMO_ACCOUNT.username, DEMO_ACCOUNT.password)}
                 className="mt-3 w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition disabled:opacity-50">
                 Explore as instructor ({DEMO_ACCOUNT.name})

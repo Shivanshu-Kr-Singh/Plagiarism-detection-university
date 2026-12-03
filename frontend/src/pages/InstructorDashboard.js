@@ -80,7 +80,7 @@ const InstrLeftPanel = ({ courses, viewCourse, onCourseSelect, viewAssignments, 
                   ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-600'
                   : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}>
                 <span className="font-medium text-gray-900 dark:text-white text-sm block">
-                  {c.course_code} � Sec {getSectionLabel(c.section_id)}
+                  {c.course_code} · Sec {getSectionLabel(c.section_id)}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-gray-400">{c.name}</span>
               </li>
@@ -276,7 +276,7 @@ const InstructorDashboard = () => {
       setAssignmentForm(f => ({ ...f, title: '', dueDate: '', maxScore: '', plagiarismThreshold: 30 }));
     } catch (err) {
       const detail = err.response?.data?.detail;
-      // FastAPI validation errors return an array � extract the first message
+      // FastAPI validation errors return an array: extract the first message
       const msg = Array.isArray(detail)
         ? detail.map(d => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join(', ')
         : (typeof detail === 'string' ? detail : 'Failed to create assignment.');
@@ -376,9 +376,9 @@ const InstructorDashboard = () => {
                 <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                   <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
                     <h2 className="font-bold text-gray-900 dark:text-white">
-                      {viewCourse ? `${viewCourse.course_code} (Sec ${getSectionLabel(viewCourse.section_id)}) � Submissions` : 'Submissions'}
+                      {viewCourse ? `${viewCourse.course_code} (Sec ${getSectionLabel(viewCourse.section_id)}) · Submissions` : 'Submissions'}
                     </h2>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">All student submissions for this assignment � Read-only view</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">All student submissions for this assignment · Read-only view</p>
                   </div>
                   {isLoadingSubmissions
                     ? <div className="p-12 text-center text-gray-500 dark:text-gray-400 animate-pulse">Loading submissions...</div>
@@ -403,7 +403,7 @@ const InstructorDashboard = () => {
                                     <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">{sub.student_name}</td>
                                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{sub.roll_number}</td>
                                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">
-                                      {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '�'}
+                                      {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '—'}
                                     </td>
                                     <td className="px-4 py-3">
                                       {sub.is_late
@@ -418,7 +418,7 @@ const InstructorDashboard = () => {
                                       }
                                     </td>
                                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">
-                                      {sub.graded_by || <span className="italic text-gray-400">�</span>}
+                                      {sub.graded_by || <span className="italic text-gray-400">—</span>}
                                     </td>
                                     <td className="px-4 py-3">
                                       <button
@@ -454,7 +454,7 @@ const InstructorDashboard = () => {
                       <div>
                         <h2 className="font-bold text-gray-900 dark:text-white">Similarity Reports</h2>
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          Set threshold ? rows above it are flagged ?? � "View Report" opens highlighted diff � "Save" stores verdict in DB
+                          Set a threshold: rows at or above it are flagged. "View Report" opens the highlighted comparison and "Save" stores the verdict.
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
@@ -526,7 +526,7 @@ const InstructorDashboard = () => {
                                       </span>
                                     </td>
                                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
-                                      {r.threshold_used != null ? `${r.threshold_used}%` : '�'}
+                                      {r.threshold_used != null ? `${r.threshold_used}%` : '—'}
                                     </td>
                                     <td className="px-4 py-3">
                                       {r.is_flagged
@@ -535,7 +535,7 @@ const InstructorDashboard = () => {
                                       }
                                     </td>
                                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">
-                                      {r.compared_at ? new Date(r.compared_at).toLocaleString() : '�'}
+                                      {r.compared_at ? new Date(r.compared_at).toLocaleString() : '—'}
                                     </td>
                                     <td className="px-4 py-3">
                                       <div className="flex items-center gap-3">

@@ -225,4 +225,21 @@ describe('interactive graph', () => {
     const after = position();
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(60); // morphs, does not restart from scratch
   });
+
+  test('the current graph stays on screen while a new cut-off loads', async () => {
+    const { container } = renderGraph();
+    await screen.findByText('Suspected groups');
+
+    let finish;
+    axios.get.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({ data: GRAPH }); }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '0.7' } });
+
+    expect(await screen.findByText('Updating…')).toBeInTheDocument();
+    expect(container.querySelectorAll('g.graph-node')).toHaveLength(3); // not replaced by "Loading graph…"
+    expect(screen.queryByText('Loading graph…')).not.toBeInTheDocument();
+
+    await act(async () => { finish(); });
+    await waitFor(() => expect(screen.queryByText('Updating…')).not.toBeInTheDocument());
+    expect(container.querySelectorAll('g.graph-node')).toHaveLength(3);
+  });
 });

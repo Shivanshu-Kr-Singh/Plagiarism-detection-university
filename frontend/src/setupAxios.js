@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { STATIC_DEMO } from './config';
+import { installStaticDemo } from './staticDemo';
 
 /**
  * Global axios configuration.
@@ -30,3 +32,6 @@ axios.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// The static demo has no server: answer every request from the recorded files.
+if (STATIC_DEMO) installStaticDemo(axios);
