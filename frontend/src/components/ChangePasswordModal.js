@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useToast } from './Toast';
+import { API_BASE } from '../config';
 
 /**
  * ChangePasswordModal
@@ -31,14 +32,14 @@ const ChangePasswordModal = ({ onClose, mode = 'self' }) => {
     setLoading(true);
     try {
       if (mode === 'admin') {
-        await axios.put('http://localhost:8000/api/admin/change-user-password', {
+        await axios.put(`${API_BASE}/api/admin/change-user-password`, {
           target_username: form.targetUsername,
           new_password: form.newPassword,
         });
         showToast(`Password updated for "${form.targetUsername}"`, 'success');
       } else {
         const userId = localStorage.getItem('user_id');
-        await axios.put('http://localhost:8000/api/change-password', {
+        await axios.put(`${API_BASE}/api/change-password`, {
           user_id: parseInt(userId),
           current_password: form.currentPassword,
           new_password: form.newPassword,

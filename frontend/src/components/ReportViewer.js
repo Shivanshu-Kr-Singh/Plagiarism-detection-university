@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
+import { API_BASE } from '../config';
 
 // Words I never highlight — mirrors backend visualizer logic
 const IGNORE_WORDS = new Set([
@@ -48,8 +49,8 @@ const ReportViewer = ({ isOpen, onClose, submission, role = 'ta' }) => {
     setIsLoading(true);
 
     const endpoint = role === 'instructor'
-      ? `http://localhost:8000/api/instructor/report/${submission.id}/${submission.matchedWith}`
-      : `http://localhost:8000/api/ta/report/${submission.id}/${submission.matchedWith}`;
+      ? `${API_BASE}/api/instructor/report/${submission.id}/${submission.matchedWith}`
+      : `${API_BASE}/api/ta/report/${submission.id}/${submission.matchedWith}`;
 
     axios.get(endpoint)
       .then(res => setReportData(res.data))

@@ -10,7 +10,9 @@ from pydantic import BaseModel
 from core.exceptions import PlagiarismEngineError
 from core.explainer import PlagiarismExplainer
 
+from .access import require_submission_access
 from .database import get_db
+from .security import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -24,7 +26,11 @@ class ExplainRequest(BaseModel):
 
 
 @router.post("/compare")
-def explain_comparison(req: ExplainRequest, db: MySQLConnection = Depends(get_db)) -> dict[str, Any]:
+def explain_comparison(
+    req: ExplainRequest,
+    db: MySQLConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+) -> dict[str, Any]:
     """Compare two submissions of the same assignment and explain the score.
 
     Returns the Shapley explanation: the final score, the contribution of each
@@ -32,6 +38,8 @@ def explain_comparison(req: ExplainRequest, db: MySQLConnection = Depends(get_db
     """
     if req.submission_id_a == req.submission_id_b:
         raise HTTPException(status_code=400, detail="Choose two different submissions.")
+    require_submission_access(db, current_user, req.submission_id_a)
+    require_submission_access(db, current_user, req.submission_id_b)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(

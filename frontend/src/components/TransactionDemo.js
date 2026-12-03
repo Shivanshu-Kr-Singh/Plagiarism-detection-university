@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
+import { API_BASE } from '../config';
 
-const API = 'http://localhost:8000/api/ta';
+const API = `${API_BASE}/api/ta`;
 
 // ── Console ──────────────────────────────────────────────────────────────────
 const COLORS = {

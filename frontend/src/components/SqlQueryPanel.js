@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useToast } from './Toast';
+import { API_BASE } from '../config';
 
 const STORAGE_PREFIX = 'sql_queries_';
 
@@ -65,7 +66,7 @@ const SqlQueryPanel = ({ role = 'user' }) => {
     setResult(null);
     setError(null);
     try {
-      const res = await axios.post('http://localhost:8000/api/tools/run-query', { sql: form.sql });
+      const res = await axios.post(`${API_BASE}/api/tools/run-query`, { sql: form.sql });
       setResult(res.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Query failed.');

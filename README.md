@@ -149,6 +149,11 @@ POST /api/login ──► bcrypt verify ──► JWT { sub, username, role, exp
 
 The role requirement is attached to the **router**, not to individual endpoints, so a new endpoint cannot be added without inheriting its router's rule. The React `ProtectedRoute` is only a convenience. The server is the authority.
 
+A role is not enough: an instructor must not read another instructor's course. Two more rules (`backend/api/access.py`) apply on top:
+
+- **Identity comes from the token.** Endpoints that used to trust a `user_id` or `student_id` from the request now use the caller's own ID. A mismatch is a 403. Only an administrator may act for someone else.
+- **Course scope.** Every endpoint that takes an assignment, submission, enrollment, report or file checks that the caller teaches, assists in or is enrolled in that course (administrators pass). It covers the graph and explanation endpoints too.
+
 ### Security
 
 - Passwords are hashed with **bcrypt** (per-password salt, configurable cost). Accounts that still hold plaintext are upgraded to bcrypt transparently on their next successful login.
@@ -225,6 +230,8 @@ npm install
 npm start                                              # http://localhost:3000
 ```
 
+The backend URL defaults to `http://localhost:8000`. To change it, set `REACT_APP_API_URL` (see `frontend/.env.example`) before `npm start` or `npm run build`.
+
 ### Demo accounts
 
 The seed data ships with sample users. Their passwords are stored as bcrypt hashes. **For local demos only, change them before deploying anywhere.**
@@ -286,9 +293,10 @@ npm test -- --watchAll=false   # graph component tests
 
 ## Known limitations
 
-- Several endpoints still take a `user_id` / `student_id` from the request. The role check is enforced server-side, but a user could pass another user's ID *within their own role's endpoints*. The next step is deriving it from the token everywhere. (`/api/change-password` and `/api/student/submit` already do.)
 - The JWT is kept in `localStorage`, which is exposed to XSS. An HttpOnly cookie would be safer.
-- The frontend's API base URL (`http://localhost:8000`) is hardcoded.
+- There are no refresh tokens and no rate limiting on login.
+- The in-app SQL playground (off by default) lets every role run read-only queries on all tables. Keep `ENABLE_DEMO_TOOLS=false` outside a classroom demo.
+- `GET /api/ta/txn/active-locks` and `GET /api/instructor/tas` are not scoped to a course.
 - The AST signature supports Python only. Other languages use fingerprints and embeddings.
 - Because all identifiers collapse to one placeholder, two programs with the same shape but different variable use look closer than they are. The AST and semantic signals partly offset this.
 
@@ -297,7 +305,7 @@ npm test -- --watchAll=false   # graph component tests
 1. **Language-agnostic AST** with [tree-sitter](https://tree-sitter.github.io/), so Java, C++ and JavaScript get the same structural signal as Python.
 2. **Task queue** (Celery/RQ + Redis) instead of FastAPI background tasks, so the heavy comparison survives restarts and scales across workers.
 3. **Close the instructor feedback loop.** Record confirm/reject decisions and use them to train the Siamese head and to re-measure the CodeBERT and GNN calibration on real submissions.
-4. **Token-derived identity everywhere, refresh tokens and rate limiting** on login.
+4. **Refresh tokens, an HttpOnly cookie and rate limiting** on login.
 5. **Cross-term corpus and web sources**: keep fingerprints of past semesters and optionally check against public repositories.
 6. **Richer graph interactions**: highlight a copy chain on the graph, and export a group's evidence as a PDF for a review hearing.
 

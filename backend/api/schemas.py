@@ -68,7 +68,7 @@ class ModifyAssignmentRequest(BaseModel):
 class EnrollCourseRequest(BaseModel):
     """Student registers interest in a generic course. Section assigned by Admin later."""
     course_id: int
-    user_id: int
+    user_id: int | None = None  # ignored for students: the token decides
 
 class AdminAssignSectionRequest(BaseModel):
     """Admin places a pending student enrollment into a specific section/offering."""

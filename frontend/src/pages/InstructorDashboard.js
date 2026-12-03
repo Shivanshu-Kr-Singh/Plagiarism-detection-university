@@ -6,6 +6,7 @@ import CollusionGraph from '../components/CollusionGraph';
 import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
+import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || 'A');
 
@@ -162,10 +163,10 @@ const InstructorDashboard = () => {
   useEffect(() => {
     const uid = localStorage.getItem('user_id');
     Promise.all([
-      axios.get('http://localhost:8000/api/instructor/courses', { params: { user_id: uid } }),
-      axios.get('http://localhost:8000/api/instructor/tas'),
-      axios.get('http://localhost:8000/api/instructor/enrolled-students', { params: { user_id: uid } }),
-      axios.get('http://localhost:8000/api/instructor/ta-assignments', { params: { user_id: uid } }),
+      axios.get(`${API_BASE}/api/instructor/courses`, { params: { user_id: uid } }),
+      axios.get(`${API_BASE}/api/instructor/tas`),
+      axios.get(`${API_BASE}/api/instructor/enrolled-students`, { params: { user_id: uid } }),
+      axios.get(`${API_BASE}/api/instructor/ta-assignments`, { params: { user_id: uid } }),
     ])
       .then(([cRes, tRes, eRes, taRes]) => {
         const c = cRes.data.courses || [];
@@ -192,7 +193,7 @@ const InstructorDashboard = () => {
     setViewSubmissions([]);
     setInstrReports([]);
     setIsLoadingAssignments(true);
-    axios.get(`http://localhost:8000/api/instructor/assignments/${viewCourse.id}`)
+    axios.get(`${API_BASE}/api/instructor/assignments/${viewCourse.id}`)
       .then(res => {
         const a = res.data.assignments || [];
         setViewAssignments(a);
@@ -206,7 +207,7 @@ const InstructorDashboard = () => {
   useEffect(() => {
     if (!viewAssignmentId) return;
     setIsLoadingSubmissions(true);
-    axios.get(`http://localhost:8000/api/instructor/submissions/${viewAssignmentId}`)
+    axios.get(`${API_BASE}/api/instructor/submissions/${viewAssignmentId}`)
       .then(res => setViewSubmissions(res.data.submissions || []))
       .catch(() => showToast('Failed to load submissions.', 'error'))
       .finally(() => setIsLoadingSubmissions(false));
@@ -216,7 +217,7 @@ const InstructorDashboard = () => {
   useEffect(() => {
     if (!viewAssignmentId) return;
     setIsInstrReportsLoading(true);
-    axios.get(`http://localhost:8000/api/instructor/similarity-reports/${viewAssignmentId}`)
+    axios.get(`${API_BASE}/api/instructor/similarity-reports/${viewAssignmentId}`)
       .then(res => setInstrReports(res.data.reports || []))
       .catch(() => setInstrReports([]))
       .finally(() => setIsInstrReportsLoading(false));
@@ -226,7 +227,7 @@ const InstructorDashboard = () => {
     if (!viewAssignmentId) return;
     setIsInstrReportsLoading(true);
     const params = reportThreshold !== '' ? { threshold: parseFloat(reportThreshold) } : {};
-    axios.get(`http://localhost:8000/api/instructor/similarity-reports/${viewAssignmentId}`, { params })
+    axios.get(`${API_BASE}/api/instructor/similarity-reports/${viewAssignmentId}`, { params })
       .then(res => setInstrReports(res.data.reports || []))
       .catch(() => showToast('Failed to apply threshold.', 'error'))
       .finally(() => setIsInstrReportsLoading(false));
@@ -246,7 +247,7 @@ const InstructorDashboard = () => {
       ? (parseFloat(r.similarity_percentage) >= threshold ? 1 : 0)
       : r.is_flagged;
     setSavingReport(p => ({ ...p, [r.report_id]: true }));
-    axios.put(`http://localhost:8000/api/ta/save-report`, null, {
+    axios.put(`${API_BASE}/api/ta/save-report`, null, {
       params: { report_id: r.report_id, threshold, is_flagged: isFlagged }
     })
       .then(() => {
@@ -263,7 +264,7 @@ const InstructorDashboard = () => {
   const handleAssignmentSubmit = async (e) => {
     e.preventDefault(); setIsSubmitting(true);
     try {
-      await axios.post('http://localhost:8000/api/instructor/create-assignment', {
+      await axios.post(`${API_BASE}/api/instructor/create-assignment`, {
         offering_id: parseInt(assignmentForm.courseId),
         title: assignmentForm.title,
         deadline: assignmentForm.dueDate,
@@ -284,7 +285,7 @@ const InstructorDashboard = () => {
   const handleTASubmit = async (e) => {
     e.preventDefault(); setIsSubmittingTA(true);
     try {
-      await axios.post('http://localhost:8000/api/instructor/assign-ta', taForm);
+      await axios.post(`${API_BASE}/api/instructor/assign-ta`, taForm);
       showToast('TA assigned!', 'success');
     } catch (err) {
       showToast(getErrMsg(err, 'Failed to assign TA.'), 'error');
@@ -296,7 +297,7 @@ const InstructorDashboard = () => {
     if (!g) { showToast('Enter a group number.', 'error'); return; }
     setAssigningGroupFor(enrollmentId);
     try {
-      await axios.put('http://localhost:8000/api/instructor/assign-student-group', { enrollment_id: enrollmentId, group_no: parseInt(g) });
+      await axios.put(`${API_BASE}/api/instructor/assign-student-group`, { enrollment_id: enrollmentId, group_no: parseInt(g) });
       showToast(`Group ${g} assigned!`, 'success');
       setEnrolledStudents(p => p.map(s => s.enrollment_id === enrollmentId ? { ...s, group_no: parseInt(g) } : s));
     } catch (err) {
@@ -309,7 +310,7 @@ const InstructorDashboard = () => {
     if (!g) { showToast('Enter a group number.', 'error'); return; }
     setAssigningTAGroupFor(taAssignmentId);
     try {
-      await axios.put('http://localhost:8000/api/instructor/assign-ta-group', { ta_assignment_id: taAssignmentId, group_no: parseInt(g) });
+      await axios.put(`${API_BASE}/api/instructor/assign-ta-group`, { ta_assignment_id: taAssignmentId, group_no: parseInt(g) });
       showToast(`Group ${g} assigned to TA!`, 'success');
       setTaAssignments(p => p.map(t => t.ta_assignment_id === taAssignmentId ? { ...t, group_no: parseInt(g) } : t));
     } catch (err) {
@@ -421,7 +422,7 @@ const InstructorDashboard = () => {
                                       <button
                                         onClick={() => {
                                           if (!sub.file_path) { return; }
-                                          axios.get(`http://localhost:8000/api/ta/open-file?path=${encodeURIComponent(sub.file_path)}`)
+                                          axios.get(`${API_BASE}/api/ta/open-file?path=${encodeURIComponent(sub.file_path)}`)
                                             .catch(() => {});
                                         }}
                                         className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 font-semibold transition"

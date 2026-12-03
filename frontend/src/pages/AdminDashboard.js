@@ -3,6 +3,7 @@ import { useToast } from '../components/Toast';
 import Sidebar from '../components/Sidebar';
 import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
+import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || '—');
 
@@ -105,7 +106,7 @@ const AdminDashboard = () => {
     setActiveMenu(id);
     if (id === 'ta') {
       try {
-        const tasRes = await axios.get('http://localhost:8000/api/admin/tas');
+        const tasRes = await axios.get(`${API_BASE}/api/admin/tas`);
         const newTas = tasRes.data.tas || [];
         setTas(newTas);
         if (newTas.length > 0)
@@ -118,10 +119,10 @@ const AdminDashboard = () => {
     const load = async () => {
       try {
         const [coursesRes, offeringsRes, tasRes, pendingRes] = await Promise.all([
-          axios.get('http://localhost:8000/api/admin/courses'),
-          axios.get('http://localhost:8000/api/admin/offerings'),
-          axios.get('http://localhost:8000/api/admin/tas'),
-          axios.get('http://localhost:8000/api/admin/pending-enrollments'),
+          axios.get(`${API_BASE}/api/admin/courses`),
+          axios.get(`${API_BASE}/api/admin/offerings`),
+          axios.get(`${API_BASE}/api/admin/tas`),
+          axios.get(`${API_BASE}/api/admin/pending-enrollments`),
         ]);
         setCourses(coursesRes.data.courses || []);
         setOfferings(offeringsRes.data.offerings || []);
@@ -139,7 +140,7 @@ const AdminDashboard = () => {
   }, []);
 
   const refreshPending = async () => {
-    const res = await axios.get('http://localhost:8000/api/admin/pending-enrollments');
+    const res = await axios.get(`${API_BASE}/api/admin/pending-enrollments`);
     setPendingEnrollments(res.data.enrollments || []);
   };
 
@@ -155,13 +156,13 @@ const AdminDashboard = () => {
         current_year: userForm.current_year ? parseInt(userForm.current_year) : undefined,
         roll_number: userForm.roll_number || undefined
       };
-      const res = await axios.post('http://localhost:8000/api/admin/create-user', payload);
+      const res = await axios.post(`${API_BASE}/api/admin/create-user`, payload);
       showToast(res.data.message || `User created as ${userForm.role}`, 'success');
       setUserForm({ username: '', password: '', role: 'Student', name: '', email: '', department: '', branch: '', program: '', batch: '', current_year: '', roll_number: '' });
 
       // Refresh relevant dropdowns after user creation
       if (userForm.role === 'TA') {
-        const tasRes = await axios.get('http://localhost:8000/api/admin/tas');
+        const tasRes = await axios.get(`${API_BASE}/api/admin/tas`);
         const newTas = tasRes.data.tas || [];
         setTas(newTas);
         if (newTas.length > 0)
@@ -176,12 +177,12 @@ const AdminDashboard = () => {
   const handleCourseSubmit = async (e) => {
     e.preventDefault(); setIsSubmittingCourse(true);
     try {
-      const res = await axios.post('http://localhost:8000/api/admin/create-course', {
+      const res = await axios.post(`${API_BASE}/api/admin/create-course`, {
         course_code: courseForm.code, course_name: courseForm.name, department: courseForm.department
       });
       showToast(`Course ${courseForm.code} created!`, 'success');
       setCourseForm({ code: '', name: '', department: 'Computer Science' });
-      const cRes = await axios.get('http://localhost:8000/api/admin/courses');
+      const cRes = await axios.get(`${API_BASE}/api/admin/courses`);
       setCourses(cRes.data.courses || []);
     } catch (err) {
       showToast(err.response?.data?.detail || 'Failed to create course.', 'error');
@@ -191,13 +192,13 @@ const AdminDashboard = () => {
   const handleOfferingSubmit = async (e) => {
     e.preventDefault(); setIsSubmittingOffering(true);
     try {
-      const res = await axios.post('http://localhost:8000/api/admin/create-offering', {
+      const res = await axios.post(`${API_BASE}/api/admin/create-offering`, {
         course_id: parseInt(offeringForm.course_id), section_id: parseInt(offeringForm.section_id),
         academic_year: offeringForm.academic_year, semester: offeringForm.semester,
         instructor_id: parseInt(offeringForm.instructor_id)
       });
       showToast(`Offering created! ID: ${res.data.offering_id}`, 'success');
-      const oRes = await axios.get('http://localhost:8000/api/admin/offerings');
+      const oRes = await axios.get(`${API_BASE}/api/admin/offerings`);
       setOfferings(oRes.data.offerings || []);
     } catch (err) {
       showToast(err.response?.data?.detail || 'Failed to create offering.', 'error');
@@ -209,7 +210,7 @@ const AdminDashboard = () => {
     if (!selectedOfferingId) { showToast('Please select a section first.', 'error'); return; }
     setAssigningSectionFor(enrollmentId);
     try {
-      await axios.put('http://localhost:8000/api/admin/assign-student-section', {
+      await axios.put(`${API_BASE}/api/admin/assign-student-section`, {
         enrollment_id: enrollmentId, offering_id: parseInt(selectedOfferingId)
       });
       showToast('Student assigned to section!', 'success');
@@ -222,7 +223,7 @@ const AdminDashboard = () => {
   const handleAssignTASection = async (e) => {
     e.preventDefault(); setAssigningTASection(true);
     try {
-      await axios.post('http://localhost:8000/api/admin/assign-ta-section', {
+      await axios.post(`${API_BASE}/api/admin/assign-ta-section`, {
         ta_id: parseInt(taSectionForm.ta_id), offering_id: parseInt(taSectionForm.offering_id)
       });
       showToast('TA assigned to section!', 'success');

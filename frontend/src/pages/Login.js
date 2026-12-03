@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { useTheme } from '../context/ThemeContext';
 import axios from 'axios';
+import { API_BASE } from '../config';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -17,7 +18,7 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await axios.post('http://localhost:8000/api/login', { username, password });
+      const response = await axios.post(`${API_BASE}/api/login`, { username, password });
       if (response.status === 200) {
         const { user_id, role, access_token } = response.data;
         localStorage.setItem('access_token', access_token);

@@ -3,6 +3,7 @@ import { useToast } from '../components/Toast';
 import Sidebar from '../components/Sidebar';
 import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
+import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || '—');
 
@@ -29,8 +30,8 @@ const StudentDashboard = () => {
       try {
         const userId = localStorage.getItem('user_id');
         const [regRes, availRes] = await Promise.all([
-          axios.get(`http://localhost:8000/api/student/courses/registered?student_id=${userId}`),
-          axios.get(`http://localhost:8000/api/student/courses/available?student_id=${userId}`),
+          axios.get(`${API_BASE}/api/student/courses/registered?student_id=${userId}`),
+          axios.get(`${API_BASE}/api/student/courses/available?student_id=${userId}`),
         ]);
         setRegisteredCourses(regRes.data.courses || []);
         setAvailableCourses(availRes.data.courses || []);
@@ -45,7 +46,7 @@ const StudentDashboard = () => {
       if (!activeCourse?.offering_id) return;
       try {
         const userId = localStorage.getItem('user_id');
-        const res = await axios.get(`http://localhost:8000/api/student/assignments/${activeCourse.offering_id}?student_id=${userId}`);
+        const res = await axios.get(`${API_BASE}/api/student/assignments/${activeCourse.offering_id}?student_id=${userId}`);
         setAssignments(res.data.assignments || []);
       } catch (_) { showToast('Failed to load assignments.', 'error'); }
     };
@@ -55,7 +56,7 @@ const StudentDashboard = () => {
   const handleRegister = async (course) => {
     setRegisteringId(course.id);
     try {
-      const res = await axios.post('http://localhost:8000/api/student/enroll', {
+      const res = await axios.post(`${API_BASE}/api/student/enroll`, {
         course_id: course.id, user_id: parseInt(localStorage.getItem('user_id'))
       });
       showToast(res.data.message || `Registered for ${course.course_name}`, 'success');
@@ -79,7 +80,7 @@ const StudentDashboard = () => {
     }
     formData.append('file', fileInput.files[0]);
     try {
-      const res = await axios.post('http://localhost:8000/api/student/submit', formData, {
+      const res = await axios.post(`${API_BASE}/api/student/submit`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       showToast(res.data.message || 'Submission uploaded!', 'success');

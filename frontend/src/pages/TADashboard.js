@@ -6,6 +6,7 @@ import SqlQueryPanel from '../components/SqlQueryPanel';
 import TransactionDemo from '../components/TransactionDemo';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
+import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || 'A');
 
@@ -107,7 +108,7 @@ const TADashboard = () => {
 
   // Load courses
   useEffect(() => {
-    axios.get('http://localhost:8000/api/ta/courses', { params: { user_id: localStorage.getItem('user_id') } })
+    axios.get(`${API_BASE}/api/ta/courses`, { params: { user_id: localStorage.getItem('user_id') } })
       .then(res => {
         const c = res.data.courses || [];
         setCourses(c);
@@ -125,7 +126,7 @@ const TADashboard = () => {
     setSubmissions([]);
     setReports([]);
     setAssignLoading(true);
-    axios.get(`http://localhost:8000/api/ta/assignments/${activeCourse.id}`)
+    axios.get(`${API_BASE}/api/ta/assignments/${activeCourse.id}`)
       .then(res => {
         const a = res.data.assignments || [];
         setAssignments(a);
@@ -139,7 +140,7 @@ const TADashboard = () => {
   useEffect(() => {
     if (!activeAssignmentId) return;
     setSubsLoading(true);
-    axios.get(`http://localhost:8000/api/ta/submissions/${activeAssignmentId}`)
+    axios.get(`${API_BASE}/api/ta/submissions/${activeAssignmentId}`)
       .then(res => {
         const subs = res.data.submissions || [];
         setSubmissions(subs);
@@ -157,7 +158,7 @@ const TADashboard = () => {
     if (!activeAssignmentId) return;
     setReportsLoading(true);
     const params = reportThreshold !== '' ? { threshold: parseFloat(reportThreshold) } : {};
-    axios.get(`http://localhost:8000/api/ta/similarity-reports/${activeAssignmentId}`, { params })
+    axios.get(`${API_BASE}/api/ta/similarity-reports/${activeAssignmentId}`, { params })
       .then(res => setReports(res.data.reports || []))
       .catch(() => setReports([]))
       .finally(() => setReportsLoading(false));
@@ -167,7 +168,7 @@ const TADashboard = () => {
     if (!activeAssignmentId) return;
     setReportsLoading(true);
     const params = reportThreshold !== '' ? { threshold: parseFloat(reportThreshold) } : {};
-    axios.get(`http://localhost:8000/api/ta/similarity-reports/${activeAssignmentId}`, { params })
+    axios.get(`${API_BASE}/api/ta/similarity-reports/${activeAssignmentId}`, { params })
       .then(res => setReports(res.data.reports || []))
       .catch(() => showToast('Failed to apply threshold.', 'error'))
       .finally(() => setReportsLoading(false));
@@ -187,7 +188,7 @@ const TADashboard = () => {
       ? (parseFloat(r.similarity_percentage) >= threshold ? 1 : 0)
       : r.is_flagged;
     setSavingReport(p => ({ ...p, [r.report_id]: true }));
-    axios.put(`http://localhost:8000/api/ta/save-report`, null, {
+    axios.put(`${API_BASE}/api/ta/save-report`, null, {
       params: { report_id: r.report_id, threshold, is_flagged: isFlagged }
     })
       .then(() => {
@@ -205,7 +206,7 @@ const TADashboard = () => {
   const triggerML = (submissionId) => {
     setMlRunning(true);
     showToast(`Running ML check for submission #${submissionId}...`, 'success');
-    axios.post(`http://localhost:8000/api/ta/debug/run-ml/${submissionId}`)
+    axios.post(`${API_BASE}/api/ta/debug/run-ml/${submissionId}`)
       .then(res => {
         const data = res.data;
         console.log('[ML Debug]', data);
@@ -220,7 +221,7 @@ const TADashboard = () => {
           showToast('✓ ML complete — similarity report saved!', 'success');
           if (activeAssignmentId) {
             const params = reportThreshold !== '' ? { threshold: parseFloat(reportThreshold) } : {};
-            axios.get(`http://localhost:8000/api/ta/similarity-reports/${activeAssignmentId}`, { params })
+            axios.get(`${API_BASE}/api/ta/similarity-reports/${activeAssignmentId}`, { params })
               .then(r => setReports(r.data.reports || []));
           }
         } else {
@@ -228,7 +229,7 @@ const TADashboard = () => {
           showToast(`ML: ${lastStep}`, 'success');
           // Still refresh reports in case something was saved
           if (activeAssignmentId) {
-            axios.get(`http://localhost:8000/api/ta/similarity-reports/${activeAssignmentId}`)
+            axios.get(`${API_BASE}/api/ta/similarity-reports/${activeAssignmentId}`)
               .then(r => setReports(r.data.reports || []));
           }
         }
@@ -242,7 +243,7 @@ const TADashboard = () => {
     if (score === undefined || score === '') { showToast('Enter a score first.', 'error'); return; }
     setGradingState(p => ({ ...p, [submissionId]: true }));
     try {
-      await axios.post('http://localhost:8000/api/ta/grade-submission', {
+      await axios.post(`${API_BASE}/api/ta/grade-submission`, {
         submission_id: submissionId,
         score: parseFloat(score),
         ta_user_id: parseInt(localStorage.getItem('user_id')),
@@ -262,7 +263,7 @@ const TADashboard = () => {
   // Debug output is protected by the JWT, so fetch it with axios and show it in a new tab.
   const openDebug = async (assignmentId) => {
     try {
-      const res = await axios.get(`http://localhost:8000/api/ta/debug/submissions/${assignmentId}`);
+      const res = await axios.get(`${API_BASE}/api/ta/debug/submissions/${assignmentId}`);
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
       window.open(URL.createObjectURL(blob), '_blank');
     } catch (err) {
@@ -272,7 +273,7 @@ const TADashboard = () => {
 
   const openFile = (filePath) => {
     if (!filePath) { showToast('No file path stored.', 'error'); return; }
-    axios.get(`http://localhost:8000/api/ta/open-file?path=${encodeURIComponent(filePath)}`)
+    axios.get(`${API_BASE}/api/ta/open-file?path=${encodeURIComponent(filePath)}`)
       .then(res => showToast(res.data.message || 'File opened.', 'success'))
       .catch(err => showToast(err.response?.data?.detail || 'Could not open file.', 'error'));
   };

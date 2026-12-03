@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_BASE } from './config';
 
 /**
  * Fetches the HTML similarity report (the request carries the JWT) and shows it in a new tab.
@@ -9,7 +10,7 @@ export async function openReportInNewTab(newSubmissionId, oldSubmissionId) {
   const tab = window.open('', '_blank');
   try {
     const res = await axios.get(
-      `http://localhost:8000/api/ta/report/${newSubmissionId}/${oldSubmissionId}`,
+      `${API_BASE}/api/ta/report/${newSubmissionId}/${oldSubmissionId}`,
       { responseType: 'text', transformResponse: (d) => d }
     );
     const url = URL.createObjectURL(new Blob([res.data], { type: 'text/html' }));

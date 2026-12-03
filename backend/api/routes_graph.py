@@ -50,6 +50,8 @@ returns the same ``nodes`` and ``edges`` under ``graph`` plus::
       "source": "stored_reports"              // or "recomputed" with ?recompute=true
     }
 
+Access: administrators, and the instructors and TAs of the assignment's course. Anyone else gets 403.
+
 Scores are fractions between 0 and 1 (the database stores percentages; they
 are divided by 100 here). By default the graph is built from the similarity
 reports already saved by the background job, which is instant. Use
@@ -67,7 +69,9 @@ from core.collusion_detector import CollusionDetector
 from core.exceptions import PlagiarismEngineError
 from core.similarity_graph import SimilarityGraph
 
+from .access import require_assignment_access
 from .database import get_db
+from .security import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -151,8 +155,10 @@ def get_network(
     assignment_id: int,
     threshold: float = Query(0.4, ge=0.0, le=1.0),
     db: MySQLConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Return the submission similarity network for D3.js / Cytoscape.js rendering."""
+    require_assignment_access(db, current_user, assignment_id)
     submissions, pairs = _load_assignment(db, assignment_id)
     graph = _build_graph(submissions, pairs, threshold)
     communities = CollusionDetector(graph).detect_communities()
@@ -165,8 +171,10 @@ def get_collusion(
     threshold: float = Query(0.4, ge=0.0, le=1.0),
     recompute: bool = False,
     db: MySQLConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Detect groups of students who copied from each other, with probable sources and copy chains."""
+    require_assignment_access(db, current_user, assignment_id)
     submissions, pairs = _load_assignment(db, assignment_id)
     timestamps = {r["submission_id"]: r["submitted_at"] or _NO_TIME for r in submissions}
 

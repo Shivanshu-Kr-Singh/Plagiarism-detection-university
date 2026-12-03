@@ -12,6 +12,7 @@ from api.security import create_access_token
 from core.engine import PlagiarismEngine
 
 T = datetime(2026, 4, 18, 9, 0)
+OUTSIDER = 99  # a user who teaches nothing in these courses
 
 SUBMISSIONS = [
     {"submission_id": 1, "assignment_id": 5, "submitted_at": datetime(2026, 4, 18, 9, 0), "file_path": "", "student_name": "Asha"},
@@ -40,8 +41,18 @@ class FakeCursor:
             self._rows = REPORTS if params[0] == 5 else []
         elif sql.startswith("SELECT submission_id, assignment_id, file_path FROM submission WHERE submission_id IN"):
             self._rows = [r for r in SUBMISSIONS if r["submission_id"] in params]
+        elif sql.startswith("SELECT offering_id FROM assignment WHERE"):
+            self._rows = [{"offering_id": 1}] if params[0] in (5, 6) else []
+        elif sql.startswith("SELECT a.offering_id FROM submission s JOIN assignment a"):
+            self._rows = [{"offering_id": 1}] if any(r["submission_id"] == params[0] for r in SUBMISSIONS) else []
+        elif sql.startswith("SELECT 1 AS ok"):
+            offering, user_id = params
+            self._rows = [] if user_id == OUTSIDER else [{"ok": 1}]
         else:
             raise AssertionError(f"Unexpected SQL: {sql}")
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
 
     def fetchall(self):
         return self._rows
@@ -54,6 +65,9 @@ class FakeConn:
     def cursor(self, dictionary=False):
         return FakeCursor()
 
+    def commit(self):
+        pass
+
 
 @pytest.fixture
 def client():
@@ -62,8 +76,8 @@ def client():
     app.dependency_overrides.clear()
 
 
-def auth(role="Instructor"):
-    return {"Authorization": f"Bearer {create_access_token(1, 'u', role)}"}
+def auth(role="Instructor", user_id=1):
+    return {"Authorization": f"Bearer {create_access_token(user_id, 'u', role)}"}
 
 
 class TestNetwork:
@@ -88,10 +102,6 @@ class TestNetwork:
     def test_threshold_parameter_controls_the_edges(self, client):
         body = client.get("/api/graph/assignment/5/network?threshold=0.9", headers=auth()).json()
         assert len(body["edges"]) == 1
-
-    def test_unknown_assignment_gives_an_empty_graph(self, client):
-        body = client.get("/api/graph/assignment/404/network", headers=auth()).json()
-        assert body["nodes"] == [] and body["edges"] == []
 
     def test_invalid_threshold_is_rejected(self, client):
         assert client.get("/api/graph/assignment/5/network?threshold=2", headers=auth()).status_code == 422
@@ -122,6 +132,21 @@ class TestCollusion:
         assert body["source"] == "recomputed"
         assert body["communities"][0]["members"] == [1, 2]
         engine.compare_assignment_batch.assert_called_once()
+
+
+class TestCourseScope:
+    @pytest.mark.parametrize("path", ["/api/graph/assignment/5/network", "/api/graph/assignment/5/collusion"])
+    def test_instructor_of_another_course_is_forbidden(self, client, path):
+        assert client.get(path, headers=auth("Instructor", OUTSIDER)).status_code == 403
+        assert client.get(path, headers=auth("TA", OUTSIDER)).status_code == 403
+        assert client.get(path, headers=auth("Admin", OUTSIDER)).status_code == 200
+
+    def test_unknown_assignment_is_404(self, client):
+        assert client.get("/api/graph/assignment/404/network", headers=auth()).status_code == 404
+
+    def test_explain_is_scoped_to_the_course(self, client):
+        body = {"submission_id_a": 1, "submission_id_b": 2}
+        assert client.post("/api/explain/compare", headers=auth("TA", OUTSIDER), json=body).status_code == 403
 
 
 class TestAccess:

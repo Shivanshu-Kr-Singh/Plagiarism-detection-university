@@ -5,14 +5,24 @@ from fastapi.responses import HTMLResponse
 from mysql.connector import Error, MySQLConnection
 
 from . import settings
+from .access import (
+    acting_user_id,
+    require_assignment_access,
+    require_file_access,
+    require_offering_access,
+    require_report_access,
+    require_submission_access,
+)
 from .database import get_db
 from .schemas import GradeResponse, GradeSubmissionRequest
+from .security import get_current_user
 
 router = APIRouter()
 
 
 @router.get("/courses")
-def get_ta_courses(user_id: int, db: MySQLConnection = Depends(get_db)):
+def get_ta_courses(user_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_id = acting_user_id(current_user, user_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute("SELECT ta_id FROM teachingassistant WHERE user_id = %s", (user_id,))
@@ -36,7 +46,8 @@ def get_ta_courses(user_id: int, db: MySQLConnection = Depends(get_db)):
 
 
 @router.get("/assignments/{offering_id}")
-def get_ta_assignments(offering_id: int, db: MySQLConnection = Depends(get_db)):
+def get_ta_assignments(offering_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    require_offering_access(db, current_user, offering_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(
@@ -52,13 +63,14 @@ def get_ta_assignments(offering_id: int, db: MySQLConnection = Depends(get_db)):
 
 
 @router.get("/submissions/{assignment_id}")
-def get_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db)):
+def get_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all rows from the submission table for this assignment.
     Joins student name and grader name (ta/instructor who graded).
     Columns: submission_id, student_name, roll_number, submitted_at,
              file_path, is_late, score, graded_by (name of grader)
     """
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         query = """
@@ -90,19 +102,22 @@ def get_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db)):
 
 
 @router.post("/grade-submission", response_model=GradeResponse)
-def grade_submission(grade_req: GradeSubmissionRequest, db: MySQLConnection = Depends(get_db)):
+def grade_submission(grade_req: GradeSubmissionRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Grades a submission. Sets score and graded_by_ta_id.
     Row-level lock prevents two TAs grading the same submission simultaneously.
     """
+    require_submission_access(db, current_user, grade_req.submission_id)
+    # The grader is the caller. Only an administrator may record a grade on someone else's behalf.
+    grader_user_id = grade_req.ta_user_id if current_user["role"].lower() == "admin" else current_user["user_id"]
     cursor = db.cursor(dictionary=True)
     try:
         db.start_transaction()
 
         # Resolve ta_user_id → ta_id if provided
         grader_ta_id = None
-        if grade_req.ta_user_id:
-            cursor.execute("SELECT ta_id FROM teachingassistant WHERE user_id = %s", (grade_req.ta_user_id,))
+        if grader_user_id:
+            cursor.execute("SELECT ta_id FROM teachingassistant WHERE user_id = %s", (grader_user_id,))
             ta_row = cursor.fetchone()
             if ta_row:
                 grader_ta_id = ta_row['ta_id']
@@ -148,11 +163,12 @@ def grade_submission(grade_req: GradeSubmissionRequest, db: MySQLConnection = De
 
 
 @router.get("/similarity-reports/{assignment_id}")
-def get_similarity_reports(assignment_id: int, threshold: float = None, db: MySQLConnection = Depends(get_db)):
+def get_similarity_reports(assignment_id: int, threshold: float = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all similarity report rows for this assignment.
     Finds reports where EITHER submission belongs to this assignment.
     """
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         # Get all submission IDs for this assignment first
@@ -205,12 +221,14 @@ def get_similarity_reports(assignment_id: int, threshold: float = None, db: MySQ
 
 
 @router.get("/report/{new_submission_id}/{old_submission_id}")
-def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: MySQLConnection = Depends(get_db)):
+def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns the pre-generated HTML report for this submission pair.
     Report was saved to disk when the ML check ran.
     Works for ALL pairs (flagged and clear).
     """
+    require_submission_access(db, current_user, new_submission_id)
+    require_submission_access(db, current_user, old_submission_id)
     import sys
     # Build expected report path
     current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -241,11 +259,12 @@ def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: My
 
 
 @router.put("/save-report")
-def save_report(report_id: int, threshold: float, is_flagged: int, db: MySQLConnection = Depends(get_db)):
+def save_report(report_id: int, threshold: float, is_flagged: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Saves the TA/Instructor's threshold decision back to the similarityreport row.
     Uses a row lock to prevent two TAs saving conflicting thresholds simultaneously.
     """
+    require_report_access(db, current_user, report_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -277,12 +296,13 @@ def save_report(report_id: int, threshold: float, is_flagged: int, db: MySQLConn
 
 
 @router.get("/open-file")
-def open_file(path: str):
+def open_file(path: str, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Opens a submission on the machine running the server with the OS default app.
     Intended for single-machine/demo deployments (Windows only; os.startfile).
     The path must resolve to a file inside UPLOAD_DIR.
     """
+    require_file_access(db, current_user, path)
     uploads_root = settings.UPLOAD_DIR.resolve()
     target = os.path.realpath(path) if path else ""
     if not target or not target.startswith(str(uploads_root) + os.sep) or not os.path.isfile(target):
@@ -298,8 +318,9 @@ def open_file(path: str):
 # ── Debug / Manual trigger endpoints ─────────────────────────────────────────
 
 @router.get("/debug/submissions/{assignment_id}")
-def debug_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db)):
+def debug_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Debug: show all submissions + similarity reports for an assignment."""
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(
@@ -352,12 +373,13 @@ def debug_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db))
 
 
 @router.post("/debug/run-ml/{submission_id}")
-def manually_trigger_ml(submission_id: int):
+def manually_trigger_ml(submission_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Manually trigger the ML plagiarism check for a submission.
     Runs synchronously so errors are visible immediately.
     Returns full details of what happened.
     """
+    require_submission_access(db, current_user, submission_id)
     import os
     import traceback
 
@@ -546,8 +568,9 @@ _held = _LockStore()
 
 
 @router.get("/txn/submissions/{assignment_id}")
-def get_txn_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db)):
+def get_txn_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Returns all submissions for the transaction demo panel."""
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(
@@ -572,11 +595,12 @@ def get_txn_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db
 
 
 @router.post("/txn/acquire-lock/{submission_id}")
-def acquire_lock(submission_id: int):
+def acquire_lock(submission_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Session A: Opens a transaction and acquires FOR UPDATE NOWAIT.
     Holds the connection open in a background thread until commit/rollback.
     """
+    require_submission_access(db, current_user, submission_id)
     from api.database import get_db_connection
 
     # Release any stale lock first
@@ -639,11 +663,12 @@ def acquire_lock(submission_id: int):
 
 
 @router.post("/txn/commit/{submission_id}")
-def commit_transaction(submission_id: int, score: float):
+def commit_transaction(submission_id: int, score: float, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Session A: Validates score against assignment max_score, then COMMIT.
     If score is negative or exceeds max_score → auto ROLLBACK (demonstrates constraint-triggered rollback).
     """
+    require_submission_access(db, current_user, submission_id)
     held = _held.pop(submission_id)
     if not held:
         raise HTTPException(status_code=400, detail=f"No open transaction for submission #{submission_id}. Acquire a lock first.")
@@ -703,8 +728,9 @@ def commit_transaction(submission_id: int, score: float):
 
 
 @router.post("/txn/rollback/{submission_id}")
-def rollback_transaction(submission_id: int):
+def rollback_transaction(submission_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Session A: ROLLBACK — releases lock, no changes saved."""
+    require_submission_access(db, current_user, submission_id)
     held = _held.pop(submission_id)
     if not held:
         raise HTTPException(status_code=400, detail=f"No open transaction for submission #{submission_id}.")
@@ -724,12 +750,13 @@ def rollback_transaction(submission_id: int):
 
 
 @router.post("/txn/conflict/{submission_id}")
-def conflict_test(submission_id: int, score: float = 50):
+def conflict_test(submission_id: int, score: float = 50, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Session B: Attempts FOR UPDATE NOWAIT on the same row.
     If Session A holds the lock → immediate HTTP 409 (conflict demonstrated).
     If no lock → grades successfully.
     """
+    require_submission_access(db, current_user, submission_id)
     from api.database import get_db_connection
     conn = get_db_connection()
     if not conn:

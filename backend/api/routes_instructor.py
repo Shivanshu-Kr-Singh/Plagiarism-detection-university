@@ -3,6 +3,14 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from mysql.connector import Error, MySQLConnection
 
+from .access import (
+    acting_user_id,
+    require_assignment_access,
+    require_enrollment_access,
+    require_offering_access,
+    require_submission_access,
+    require_ta_assignment_access,
+)
 from .database import get_db
 from .schemas import (
     AssignTARequest,
@@ -11,12 +19,14 @@ from .schemas import (
     InstructorAssignTAGroupRequest,
     ModifyAssignmentRequest,
 )
+from .security import get_current_user
 
 router = APIRouter()
 
 @router.get("/courses")
-def get_instructor_courses(user_id: int, db: MySQLConnection = Depends(get_db)):
+def get_instructor_courses(user_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Fetches course offerings for the instructor by resolving user_id."""
+    user_id = acting_user_id(current_user, user_id)
     cursor = db.cursor(dictionary=True)
     try:
         # Resolve instructor_id from user_id
@@ -41,10 +51,11 @@ def get_instructor_courses(user_id: int, db: MySQLConnection = Depends(get_db)):
         cursor.close()
 
 @router.post("/create-assignment")
-def create_assignment(req: CreateAssignmentRequest, db: MySQLConnection = Depends(get_db)):
+def create_assignment(req: CreateAssignmentRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Creates a new assignment linked to a specific course offering.
     """
+    require_offering_access(db, current_user, req.offering_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -74,10 +85,11 @@ def create_assignment(req: CreateAssignmentRequest, db: MySQLConnection = Depend
 
 
 @router.get("/assignments/{offering_id}")
-def get_instructor_assignments(offering_id: int, db: MySQLConnection = Depends(get_db)):
+def get_instructor_assignments(offering_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all assignments for a given course offering.
     """
+    require_offering_access(db, current_user, offering_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(
@@ -97,8 +109,9 @@ def get_instructor_assignments(offering_id: int, db: MySQLConnection = Depends(g
 
 
 @router.get("/submissions/{assignment_id}")
-def get_instructor_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db)):
+def get_instructor_submissions(assignment_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Returns all submissions for this assignment."""
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         query = """
@@ -129,11 +142,12 @@ def get_instructor_submissions(assignment_id: int, db: MySQLConnection = Depends
         cursor.close()
 
 @router.put("/modify-assignment/{assignment_id}")
-def modify_assignment(assignment_id: int, req: ModifyAssignmentRequest, db: MySQLConnection = Depends(get_db)):
+def modify_assignment(assignment_id: int, req: ModifyAssignmentRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Modifies assignment properties. 
     I implement a strict lock to prevent race conditions with active submissions.
     """
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -179,8 +193,9 @@ def modify_assignment(assignment_id: int, req: ModifyAssignmentRequest, db: MySQ
         cursor.close()
 
 @router.post("/assign-ta")
-def assign_ta(req: AssignTARequest, db: MySQLConnection = Depends(get_db)):
+def assign_ta(req: AssignTARequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Assigns a TA to a course offering atomically."""
+    require_offering_access(db, current_user, req.offering_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -234,11 +249,12 @@ def get_tas(db: MySQLConnection = Depends(get_db)):
         cursor.close()
 
 @router.get("/enrolled-students")
-def get_enrolled_students(user_id: int, db: MySQLConnection = Depends(get_db)):
+def get_enrolled_students(user_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all students enrolled in the instructor's course offerings.
     Includes enrollment_id, student info, section, and current group_no (or NULL).
     """
+    user_id = acting_user_id(current_user, user_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute("SELECT instructor_id FROM instructor WHERE user_id = %s", (user_id,))
@@ -272,10 +288,11 @@ def get_enrolled_students(user_id: int, db: MySQLConnection = Depends(get_db)):
         cursor.close()
 
 @router.put("/assign-student-group")
-def assign_student_group(req: InstructorAssignGroupRequest, db: MySQLConnection = Depends(get_db)):
+def assign_student_group(req: InstructorAssignGroupRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Instructor assigns a group number to a student in their course.
     """
+    require_enrollment_access(db, current_user, req.enrollment_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -295,10 +312,11 @@ def assign_student_group(req: InstructorAssignGroupRequest, db: MySQLConnection 
         cursor.close()
 
 @router.put("/assign-ta-group")
-def assign_ta_group(req: InstructorAssignTAGroupRequest, db: MySQLConnection = Depends(get_db)):
+def assign_ta_group(req: InstructorAssignTAGroupRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Instructor assigns a group number to a TA assignment.
     """
+    require_ta_assignment_access(db, current_user, req.ta_assignment_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -318,11 +336,12 @@ def assign_ta_group(req: InstructorAssignTAGroupRequest, db: MySQLConnection = D
         cursor.close()
 
 @router.get("/ta-assignments")
-def get_ta_assignments_for_instructor(user_id: int, db: MySQLConnection = Depends(get_db)):
+def get_ta_assignments_for_instructor(user_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all TA assignments for the instructor's course offerings.
     Shows group_no (may be NULL if not yet assigned).
     """
+    user_id = acting_user_id(current_user, user_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute("SELECT instructor_id FROM instructor WHERE user_id = %s", (user_id,))
@@ -355,10 +374,12 @@ def get_ta_assignments_for_instructor(user_id: int, db: MySQLConnection = Depend
 
 
 @router.get("/report/{new_submission_id}/{old_submission_id}")
-def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: MySQLConnection = Depends(get_db)):
+def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     On-demand report for instructors: same as TA report endpoint.
     """
+    require_submission_access(db, current_user, new_submission_id)
+    require_submission_access(db, current_user, old_submission_id)
     cursor = db.cursor(dictionary=True)
     try:
         least = min(new_submission_id, old_submission_id)
@@ -414,11 +435,12 @@ def get_plagiarism_report(new_submission_id: int, old_submission_id: int, db: My
 
 
 @router.get("/similarity-reports/{assignment_id}")
-def get_instructor_similarity_reports(assignment_id: int, threshold: float = None, db: MySQLConnection = Depends(get_db)):
+def get_instructor_similarity_reports(assignment_id: int, threshold: float = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns all similarity report pairs for a given assignment.
     Finds reports where EITHER submission belongs to this assignment.
     """
+    require_assignment_access(db, current_user, assignment_id)
     cursor = db.cursor(dictionary=True)
     try:
         cursor.execute(

@@ -5,15 +5,17 @@ from mysql.connector import Error, MySQLConnection
 
 from core.config import CODE_EXTENSIONS, TEXT_EXTENSIONS
 
+from .access import acting_user_id, require_assignment_access, require_offering_access
 from .database import get_db
 from .schemas import EnrollCourseRequest
-from .security import require_roles
+from .security import get_current_user, require_roles
 from .services import process_student_upload, run_batch_plagiarism_check
 
 router = APIRouter()
 
 @router.get("/courses/available")
-def get_available_courses(student_id: int, db: MySQLConnection = Depends(get_db)):
+def get_available_courses(student_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    student_id = acting_user_id(current_user, student_id)
     cursor = db.cursor(dictionary=True)
     try:
         query = """
@@ -41,7 +43,8 @@ def get_available_courses(student_id: int, db: MySQLConnection = Depends(get_db)
 
 
 @router.get("/courses/registered")
-def get_registered_courses(student_id: int, db: MySQLConnection = Depends(get_db)):
+def get_registered_courses(student_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    student_id = acting_user_id(current_user, student_id)
     cursor = db.cursor(dictionary=True)
     try:
         query = """
@@ -64,7 +67,8 @@ def get_registered_courses(student_id: int, db: MySQLConnection = Depends(get_db
 
 
 @router.post("/enroll")
-def enroll_course(req: EnrollCourseRequest, db: MySQLConnection = Depends(get_db)):
+def enroll_course(req: EnrollCourseRequest, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    req.user_id = acting_user_id(current_user, req.user_id)
     cursor = db.cursor()
     try:
         db.start_transaction()
@@ -119,7 +123,9 @@ def enroll_course(req: EnrollCourseRequest, db: MySQLConnection = Depends(get_db
 
 
 @router.get("/assignments/{offering_id}")
-def get_student_assignments(offering_id: int, student_id: int, db: MySQLConnection = Depends(get_db)):
+def get_student_assignments(offering_id: int, student_id: int | None = None, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    student_id = acting_user_id(current_user, student_id)
+    require_offering_access(db, current_user, offering_id)
     cursor = db.cursor(dictionary=True)
     try:
         # student_id here is user_id from localStorage — resolve to internal student_id
@@ -167,6 +173,7 @@ async def submit_assignment(
     """
     if student_id != current_user["user_id"]:
         raise HTTPException(status_code=403, detail="You can only submit as yourself.")
+    require_assignment_access(db, current_user, assignment_id)  # must be enrolled in the course
     ext = os.path.splitext(file.filename or "")[1].lower()
     allowed = TEXT_EXTENSIONS | CODE_EXTENSIONS
     if ext not in allowed:
