@@ -17,9 +17,10 @@ permissions:
   pages: write
   id-token: write
 
+# Never cancel a deployment that has started (GitHub's recommendation for Pages). A newer run waits its turn.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
