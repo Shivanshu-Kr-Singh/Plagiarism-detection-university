@@ -1,8 +1,9 @@
 # Plagiarism Detection System for University LMS
 
-> A full-stack, role-based LMS module that catches copied **and disguised** work in student submissions by combining fingerprinting, AST structure analysis and semantic embeddings.
+> A full-stack, role-based LMS module that catches copied **and disguised** work in student submissions, shows who copied from whom on an interactive graph, and explains every flag.
 
 [![CI](https://github.com/Shivanshu-Kr-Singh/Plagiarism-detection-university/actions/workflows/ci.yml/badge.svg)](https://github.com/Shivanshu-Kr-Singh/Plagiarism-detection-university/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://shivanshu-kr-singh.github.io/Plagiarism-detection-university/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -20,17 +21,38 @@ The page is static, served free from GitHub Pages with no server behind it. The 
 
 ## Screenshots
 
-<!-- Replace with real captures. Suggested shots: login, student upload, TA similarity report, side-by-side HTML report, instructor dashboard. -->
+| One-click demo sign-in | Collusion graph at a 55% cut-off |
+| :---: | :---: |
+| ![Login with the demo card](docs/screenshots/login.png) | ![Interactive collusion graph with four groups](docs/screenshots/collusion-graph.png) |
+| **Hover or click a student to light up their links** | **Read the student's paper, with their closest matches** |
+| ![A selected student and their neighbourhood](docs/screenshots/student-selected.png) | ![Submission viewer](docs/screenshots/submission-viewer.png) |
 
-| Student upload | Similarity reports | Side-by-side report |
-| :---: | :---: | :---: |
-| ![Student dashboard](docs/screenshots/student.png) | ![TA dashboard](docs/screenshots/ta-reports.png) | ![Report viewer](docs/screenshots/report.png) |
+**Explain this flag** shows which signals produced a score, measured against what an unrelated pair would score:
+
+![Explanation of a flagged pair](docs/screenshots/explain-flag.png)
+
+<details>
+<summary>The same graph at a 30% cut-off (578 links)</summary>
+
+![Dense collusion graph](docs/screenshots/collusion-graph-dense.png)
+
+</details>
+
+## Highlights
+
+- **Hybrid detector:** winnowing fingerprints, AST structure and Sentence-BERT embeddings, with a gate that stops embedding noise from flagging unrelated code.
+- **Collusion graph:** Louvain communities, the probable original of each group and the likely copy chain, drawn as an interactive force graph.
+- **Explainable scores:** exact Shapley values show which signal raised each flag and by how much.
+- **Scales past pairwise:** MinHash LSH and TF-IDF/LSA choose candidate pairs (1,770 comparisons down to 152 on a 60-student test, with every planted copy still found).
+- **Secure by default:** bcrypt, JWT, router-level roles, identity from the token and a course-scope check on every object.
+- **Concurrency-safe grading:** row-level locks (`FOR UPDATE NOWAIT`) inside transactions.
+- **Tested:** 284 backend and 41 frontend tests, CI on every push, and one-command Docker setup.
 
 ---
 
 ## What it does
 
-Students upload assignments (PDF, DOCX, TXT or source code). When a file arrives, a background job compares it with every earlier submission for the same assignment, stores a similarity score, and renders an HTML report that highlights the shared passages. TAs and instructors review flagged pairs, grade submissions and manage courses. Admins manage users and enrollment.
+Students upload assignments (PDF, DOCX, TXT or source code). When a file arrives, a background job compares it with every earlier submission for the same assignment, stores a similarity score, and renders an HTML report that highlights the shared passages. Instructors and TAs review flagged pairs on a similarity graph, open any submission, ask for an explanation of a flag, grade work and manage courses. Admins manage users and enrollment.
 
 ## Why this project is interesting
 
@@ -54,36 +76,42 @@ Combining them lets each cover the others' blind spots, and lets the weakest sig
 flowchart TB
     subgraph Client["Frontend (React + Tailwind)"]
         UI["Role dashboards<br/>Student / TA / Instructor / Admin"]
+        GR["Collusion graph<br/>d3-force, zoom, drag, paper viewer"]
         AX["axios interceptor<br/>attaches JWT"]
     end
 
     subgraph API["FastAPI backend"]
-        RBAC["Router-level RBAC<br/>require_roles(...)"]
-        R["Route modules<br/>auth / admin / instructor / ta / student"]
-        BG["Background task<br/>run_batch_plagiarism_check"]
+        RBAC["Router-level RBAC + course scope<br/>require_roles, access.py"]
+        R["Route modules<br/>auth / admin / instructor / ta / student / graph / explain"]
+        BG["Background task<br/>compare new upload with earlier ones"]
     end
 
     subgraph Engine["Detection engine (backend/core)"]
-        EX["extraction<br/>PDF / DOCX / TXT / code"]
-        PP["preprocessing<br/>strip comments, rename identifiers"]
+        EX["extraction + preprocessing"]
         FP["fingerprinting<br/>k-grams + winnowing"]
         AST["ASTComparator<br/>Python structure"]
         SEM["SemanticComparator<br/>SBERT all-MiniLM-L6-v2"]
         SC["Scoring + semantic gate<br/>verdict"]
+        GL["Graph layer<br/>MinHash LSH, LSA, Louvain, copy chains"]
+        XP["Explainer<br/>exact Shapley values"]
     end
 
     DB[("MySQL<br/>row-level locks, transactions,<br/>unordered-pair unique key")]
     FS[("File storage<br/>uploads + HTML reports")]
 
     UI --> AX --> RBAC --> R
+    GR --> AX
     R --> DB
     R -- "upload" --> FS
     R -- "enqueue" --> BG
-    BG --> EX --> PP --> FP --> SC
-    PP --> AST --> SC
-    PP --> SEM --> SC
+    BG --> EX --> FP --> SC
+    EX --> AST --> SC
+    EX --> SEM --> SC
     BG --> DB
     BG --> FS
+    R -- "graph / explain" --> GL
+    R --> XP
+    GL --> DB
 ```
 
 ## Technical highlights
@@ -166,19 +194,20 @@ A role is not enough: an instructor must not read another instructor's course. T
 - Secrets and credentials come from environment variables (`.env`). The server refuses to issue tokens without a `JWT_SECRET` of at least 32 characters.
 - CORS origins are configurable through `CORS_ORIGINS` (defaults to `http://localhost:3000`).
 - Login compares against a dummy hash for unknown usernames, so response time does not reveal which usernames exist.
-- Uploads are limited to supported extensions. The "open file" endpoint only opens files inside the upload directory.
+- Uploads are limited to supported extensions. Submitted files are streamed to the browser only from inside the upload directory, and only to administrators and the instructors and TAs of that course.
+- A public **read-only mode** (`DEMO_MODE`) refuses every write except sign-in and "explain this flag", so a demo cannot be changed.
 - The SQL playground and lock demo are off unless `ENABLE_DEMO_TOOLS=true`. Even then, only admins can run writes and DDL is blocked.
 
 ## Tech stack
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 19, React Router, Tailwind CSS, axios |
+| Frontend | React 19, React Router, Tailwind CSS, axios, d3-force / d3-zoom / d3-drag |
 | Backend | FastAPI, Pydantic, PyJWT, bcrypt |
 | Database | MySQL 8 (InnoDB transactions, `FOR UPDATE NOWAIT`, triggers, generated columns) |
 | Detection | sentence-transformers (`all-MiniLM-L6-v2`), datasketch (MinHash/LSH), scikit-learn (LSA, DBSCAN), NetworkX (Louvain), `ast`, PyMuPDF, python-docx |
-| Quality | pytest, ruff, GitHub Actions |
-| Deployment | Docker (multi-stage, non-root), docker-compose |
+| Quality | pytest, Jest and Testing Library, ruff, GitHub Actions |
+| Deployment | Docker (multi-stage, non-root), docker-compose, GitHub Pages (static demo) |
 
 ## Getting started
 
@@ -271,13 +300,19 @@ Log in as `prof_meera` / `demo-pass-123`. Students are `<firstname>.<lastname>` 
 
 ```bash
 cd backend
-pip install -r requirements-dev.txt     # no PyTorch needed: the embedding model is mocked
-pytest
+pip install -r requirements-dev.txt     # no PyTorch needed for most tests: the embedding model is mocked
+pytest                                   # 284 tests
 ruff check .
 
 cd ../frontend
-npm test -- --watchAll=false   # graph component tests
+npm test -- --watchAll=false             # 41 tests: graph, replay layer, sign-in, file opening
 ```
+
+CI (`.github/workflows/ci.yml`) runs ruff and pytest, builds and tests the frontend, and builds the Docker image on every push.
+
+## Deploying the demo
+
+The static demo is published to GitHub Pages by `.github/workflows/deploy-pages.yml` on every push that touches the frontend or `demo/static-data`. One-time setup: Settings, Pages, Source: **GitHub Actions**. To rebuild its recorded data from a local stack run `python scripts/demo_data/export_static_demo.py`. See [demo/README.md](demo/README.md) for the full-container option.
 
 ## Repository structure
 
@@ -285,12 +320,14 @@ npm test -- --watchAll=false   # graph component tests
 .
 ├── backend/
 │   ├── api/                  # FastAPI app: routers, auth, settings, DB access
-│   │   ├── app.py            #   app factory, CORS, router-level RBAC, /health
+│   │   ├── app.py            #   app, CORS, router-level RBAC, read-only demo mode, /health
 │   │   ├── security.py       #   bcrypt, JWT, require_roles()
+│   │   ├── access.py         #   identity from the token, per-course access checks
 │   │   ├── settings.py       #   env-driven configuration
-│   │   └── routes_*.py       #   auth / admin / instructor / ta / student / tools
+│   │   ├── frontend.py       #   serves the built site in single-container deployments
+│   │   └── routes_*.py       #   auth / admin / instructor / ta / student / graph / explain / tools
 │   ├── core/                 # Detection engine
-│   │   ├── engine.py         #   scoring pipeline, semantic gate, verdicts
+│   │   ├── engine.py         #   scoring pipeline, semantic gate, verdicts, batch analysis
 │   │   ├── config.py         #   all weights and thresholds
 │   │   ├── exceptions.py     #   PlagiarismEngineError hierarchy
 │   │   ├── extraction.py, preprocessing.py, shingling.py,
@@ -302,12 +339,22 @@ npm test -- --watchAll=false   # graph component tests
 │   ├── code_analysis/        # AST comparator (Python)
 │   ├── utils/visualizer.py   # side-by-side HTML report
 │   ├── tests/                # pytest suite (model mocked)
-│   ├── Dockerfile, requirements*.txt, pyproject.toml
-├── frontend/                 # React + Tailwind dashboards
+│   └── Dockerfile, requirements*.txt, pyproject.toml
+├── frontend/
+│   └── src/
+│       ├── components/       #   ForceGraph (d3), CollusionGraph, report viewer, sidebar
+│       ├── pages/            #   Student / TA / Instructor / Admin dashboards, login
+│       ├── staticDemo.js     #   replays recorded answers for the GitHub Pages demo
+│       └── openFile.js, openReport.js, setupAxios.js, config.js
 ├── database/schema.sql       # schema, triggers and demo data (UTF-8)
+├── demo/
+│   ├── Dockerfile            #   one-container demo (site + API + MariaDB + model)
+│   ├── static-data/          #   recorded engine answers for the static demo
+│   └── snapshot/             #   database dump and papers for the container demo
+├── scripts/demo_data/        # paper generator, seeding, export of the demo data
 ├── docs/screenshots/
 ├── UPGRADES.md               # every algorithm added, why, and measured behaviour
-├── .github/workflows/ci.yml  # ruff + pytest + docker build
+├── .github/workflows/        # ci.yml, deploy-pages.yml, deploy-demo.yml (optional)
 ├── docker-compose.yml
 ├── .env.example
 └── LICENSE
@@ -321,6 +368,8 @@ npm test -- --watchAll=false   # graph component tests
 - `GET /api/ta/txn/active-locks` and `GET /api/instructor/tas` are not scoped to a course.
 - The AST signature supports Python only. Other languages use fingerprints and embeddings.
 - Because all identifiers collapse to one placeholder, two programs with the same shape but different variable use look closer than they are. The AST and semantic signals partly offset this.
+- The GitHub Pages demo replays recorded results, so only the recorded pairs can be explained and the side-by-side highlighted report is not included. The container demo (`demo/Dockerfile`) computes everything live.
+- The mock class is generated with controlled overlap to exercise the graph. Its scores show that the pipeline separates copied from unrelated work; they are not a measure of accuracy on real student submissions.
 
 ## Future improvements
 
