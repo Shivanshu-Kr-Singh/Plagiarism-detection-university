@@ -1,0 +1,27 @@
+A gradient boosting regressor for predicting charging demand in cities
+
+Abstract
+The proposed approach offers a practical route to battery warranty assessment. Our results indicate that smart scheduling flattens evening peaks without inconveniencing drivers. Overall, the findings suggest that careful design of ramp events matters more than model size.
+
+Introduction
+Traditional approaches rely on manual effort and struggle to scale as the volume of ramp events increases. Predicting charging demand in cities remains an open challenge for grid operators, and interest in the area has grown rapidly in recent years. We therefore ask whether quantile regression forests can improve forecast bias without increasing the cost of irradiance. This study is motivated by the gap between laboratory results and real deployment of battery warranty assessment.
+
+Related Work
+A number of authors have used satellite irradiance data over a desert region as a benchmark, although protocols differ between papers. Few papers discuss the fact that only one geographic region was studied, which we treat as a central concern. Earlier studies of predicting charging demand in cities largely used hand-crafted features and reported modest average waiting time.
+
+Methodology
+All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility. Quantile regression forests is added to improve robustness, and hyperparameters are tuned with a small grid search. To avoid leakage, records from the same source were kept in a single split. Preprocessing includes normalisation of ramp events and removal of corrupted or duplicate records.
+
+Results
+We observe that ensembles reduce the worst-case error. Findings on a held-out subset agree with the principal experiment within a tight margin. Results on a held-out subset agree with the main experiment within a narrow margin. Variance across runs is small, with a standard deviation below 0.9 percentage points.
+
+Discussion
+A key limitation is that only one geographic region was studied. These results should be read with care because satellite irradiance data over a desert region may not represent every setting for grid operators. Ethical aspects such as fairness and transparency must be addressed before deployment.
+
+Conclusion
+Future work will explore joint forecasts of load and generation and test the approach on larger and more varied data. We hope this study encourages more careful evaluation of battery warranty assessment.
+
+References
+Okafor and Lindqvist (2017). Seasonal effects require separate calibration. Journal of Applied Data Science, 13(2).
+Mehta and Haddad (2025). Ensembles reduce the worst-case error. IEEE Transactions on Emerging Topics, 11(4).
+Mehta and Okafor (2022). Wind forecasts degrade quickly beyond six hours. IEEE Transactions on Emerging Topics, 22(1).

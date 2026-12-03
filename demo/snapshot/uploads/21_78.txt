@@ -1,0 +1,27 @@
+A long short-term memory network for day-ahead scheduling under uncertain supply
+
+Abstract
+The proposed method provides a workable route to microgrids with high solar share. We present a investigation of reducing curtailment of renewable energy, focusing on gradient boosted decision trees combined with a transformer for time series. We present a study of day-ahead scheduling under uncertain supply, focusing on a long short-term memory network combined with numerical weather features combined with machine learning.
+
+Introduction
+The remainder of this paper describes related work, our methodology, the results and a discussion of limitations. This study is motivated by the gap between laboratory results and real deployment of demand response programmes. Day-ahead scheduling under uncertain supply remains an open challenge for grid operators, and interest in the area has grown rapidly in recent years. The motivation for this work comes from the need for microgrids with high solar share that is both accurate and affordable.
+
+Related Work
+Work on a long short-term memory network by several research groups demonstrated clear gains over classical baselines. The closest prior work uses a long short-term memory network, whereas we additionally examine state of charge. Surveys in this field note that reported forecast bias values are often hard to compare across studies.
+
+Methodology
+Numerical weather features combined with machine learning is added to improve robustness, and hyperparameters are tuned with a small grid search. All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility. We train a long short-term memory network on a regional grid dataset with hourly load, using 70 percent of the data for training and the rest for validation and testing. We compare against two baselines, a simple linear model and an earlier version of a long short-term memory network.
+
+Results
+We observe that seasonal effects require separate calibration. Results on a held-out subset agree with the main experiment within a narrow margin. Results on a held-out subset agree with the main experiment within a narrow margin. Compared with the baseline, a long short-term memory network improves mean absolute error by 4.4 percentage points.
+
+Discussion
+A key limitation is that only one geographic region was studied. The finding that adding weather features cuts error more than deeper networks deserves further study. These results should be read with care because a regional grid dataset with hourly load may not represent every setting for grid operators.
+
+Conclusion
+We hope this study encourages more careful evaluation of demand response programmes. The code and settings will be shared to help others reproduce the experiments.
+
+References
+Chen and Moreau (2019). Temperature is the strongest predictor of degradation. Journal of Applied Data Science, 15(2).
+Haddad and Silva (2024). Fast charging above a threshold accelerates capacity fade. Journal of Applied Data Science, 8(2).
+Haddad and Ivanova (2022). Station placement based on trip data beats population-based placement. Journal of Applied Data Science, 36(1).

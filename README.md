@@ -12,6 +12,17 @@
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 ![Sentence Transformers](https://img.shields.io/badge/Sentence--Transformers-SBERT-FF6F00)
 
+## Live demo
+
+A read-only copy with a 50-student class runs in a single container (site, API, database and model). Visitors press **Explore as instructor** and land on the interactive collusion graph: zoom, drag, change the similarity threshold, open any student's paper and ask for an explanation. Nothing can be changed.
+
+```bash
+docker build -f demo/Dockerfile -t plagiarism-demo .
+docker run --rm -p 7860:7860 plagiarism-demo        # http://localhost:7860
+```
+
+To publish it at a public link for free (Hugging Face Spaces, 16 GB RAM), follow [demo/README.md](demo/README.md). A GitHub Action redeploys it on every push.
+
 ## Screenshots
 
 <!-- Replace with real captures. Suggested shots: login, student upload, TA similarity report, side-by-side HTML report, instructor dashboard. -->

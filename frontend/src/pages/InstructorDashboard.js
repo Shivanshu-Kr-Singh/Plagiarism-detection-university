@@ -7,7 +7,7 @@ import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
 import { openSubmissionFile } from '../openFile';
-import { API_BASE } from '../config';
+import { API_BASE, DEMO } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || 'A');
 
@@ -120,7 +120,7 @@ const InstrLeftPanel = ({ courses, viewCourse, onCourseSelect, viewAssignments, 
 
 const InstructorDashboard = () => {
   const { showToast } = useToast();
-  const [activeMenu, setActiveMenu] = useState('assignments');
+  const [activeMenu, setActiveMenu] = useState(DEMO ? 'graph' : 'assignments');
   const [isLoading, setIsLoading]   = useState(true);
   const [isSubmitting, setIsSubmitting]   = useState(false);
   const [isSubmittingTA, setIsSubmittingTA] = useState(false);
@@ -175,6 +175,7 @@ const InstructorDashboard = () => {
         setTas(tRes.data.tas || []);
         setEnrolledStudents(eRes.data.students || []);
         setTaAssignments(taRes.data.tas || []);
+        if (DEMO && c.length > 0) setViewCourse(c[0]);
         if (c.length > 0) {
           setAssignmentForm(f => ({ ...f, courseId: c[0].id }));
           setTaForm(f => ({ ...f, offering_id: c[0].id }));

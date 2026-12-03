@@ -1,0 +1,27 @@
+Adaptive local training rounds for automated screening for tuberculosis
+
+Abstract
+We present a study of learning from fragmented electronic health records, focusing on adaptive local training rounds combined with a ResNet-50 backbone. Overall, the findings suggest that careful design of model updates matters more than model size. Our results indicate that secure aggregation adds little overhead on modern networks.
+
+Introduction
+Understanding model updates is essential since errors in this area have direct consequences for hospital administrators. The motivation for this work comes from the need for decision support for radiologists that is both accurate and affordable. Understanding model updates is essential because errors in this area have direct consequences for patients in under-served regions. The remainder of this paper describes related work, our methodology, the results and a discussion of limitations.
+
+Related Work
+Surveys in this field note that reported worst-site accuracy values are often hard to compare across studies. The closest prior work uses adaptive local training rounds, whereas we additionally examine scanner differences. Other researchers combined transfer learning from ImageNet with model updates to reduce the need for labelled data.
+
+Methodology
+All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility. Transfer learning from ImageNet is added to improve robustness, and hyperparameters are tuned with a small grid search. The training procedure uses early stopping and a decaying learning rate. To avoid leakage, records from the same source were kept in a single split.
+
+Results
+Training time stays under 12 hours, so the approach is practical for routine use. Errors are concentrated in a few difficult cases, which we examine in the discussion. Removing transfer learning from ImageNet lowers worst-site accuracy noticeably, which confirms its contribution. Variance across runs is small, with a standard deviation below 0.7 percentage points.
+
+Discussion
+We believe the main contribution is a clear account of how model updates influences precision at fixed recall. The finding that secure aggregation adds little overhead on modern networks deserves further study. A key limitation is that rare findings are under-represented in the training data.
+
+Conclusion
+In summary, adaptive local training rounds offers a useful and affordable way to approach learning from fragmented electronic health records. Future work will explore cross-border regulatory analysis and test the approach on larger and more varied data.
+
+References
+Moreau and Chen (2018). Heat maps highlight clinically plausible regions. IEEE Transactions on Emerging Topics, 28(1).
+Haddad and Chen (2021). Pretraining on natural images speeds up convergence. IEEE Transactions on Emerging Topics, 18(4).
+Kowalski and Silva (2024). Pretraining on natural images speeds up convergence. Journal of Applied Data Science, 33(2).

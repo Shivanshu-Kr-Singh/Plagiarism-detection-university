@@ -1,0 +1,27 @@
+Adaptive local training rounds for learning from fragmented electronic health records
+
+Abstract
+We present a study of learning from fragmented electronic health records, focusing on adaptive local training rounds combined with a ResNet-50 backbone. Overall, the findings suggest that careful design of model updates matters more than model size. Experiments on a hospital dataset of twelve thousand radiographs show a precision at fixed recall of 85 percent and a global accuracy of 90 percent.
+
+Introduction
+Understanding model updates is essential because errors in this area have direct consequences for hospital administrators. Learning from fragmented electronic health records remains an open challenge for hospital administrators, and interest in the area has grown rapidly in recent years. This study is motivated by the gap between laboratory results and real deployment of joint model training between competing hospitals. The remainder of this paper describes related work, our methodology, the results and a discussion of limitations.
+
+Related Work
+Other researchers combined a ResNet-50 backbone with model updates to reduce the need for labelled data. Work on adaptive local training rounds by several research groups demonstrated clear gains over classical baselines. Earlier studies of learning from fragmented electronic health records mostly used hand-crafted features and reported modest precision at fixed recall.
+
+Methodology
+The training procedure uses early stopping and a decaying learning rate. Performance is measured with precision at fixed recall and global accuracy, averaged over 3 independent runs. We compare against two baselines, a simple linear model and an earlier version of adaptive local training rounds. To avoid leakage, records from the same source were kept in a single split.
+
+Results
+Training time stays under 12 hours, so the approach is practical for routine use. On a hospital dataset of twelve thousand radiographs the system reaches a precision at fixed recall of 85 percent and a global accuracy of 90 percent. Variance across runs is small, with a standard deviation below 2.0 percentage points. Compared with the baseline, adaptive local training rounds improves precision at fixed recall by 2.0 percentage points.
+
+Discussion
+We believe the main contribution is a clear account of how model updates influences precision at fixed recall. The finding that secure aggregation adds little overhead on modern networks deserves further study. Ethical aspects such as fairness and transparency must be addressed before deployment.
+
+Conclusion
+In summary, adaptive local training rounds offers a useful and affordable way to approach learning from fragmented electronic health records. Future work will explore cross-border regulatory analysis and test the approach on larger and more varied data.
+
+References
+Nakamura et al. (2017). Class imbalance lowers recall for rare conditions. Proceedings of the International Conference on Applied Research, pp. 15-404.
+Lindqvist and Ivanova (2024). Class imbalance lowers recall for rare conditions. Journal of Applied Data Science, 32(2).
+Mehta and Haddad (2022). Pretraining on natural images speeds up convergence. IEEE Transactions on Emerging Topics, 29(4).

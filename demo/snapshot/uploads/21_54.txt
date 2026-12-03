@@ -1,0 +1,27 @@
+Homomorphic encryption of updates for privacy-preserving analysis of hospital data
+
+Abstract
+The proposed approach offers a practical route to shared prediction of patient readmission. We present a study of collaborative learning across hospitals, focusing on adaptive local training rounds combined with homomorphic encryption of updates. We also discuss why privacy guarantees assume honest-but-curious participants.
+
+Introduction
+The remainder of this paper describes related work, our methodology, the results and a discussion of limitations. Collaborative learning across hospitals remains an open challenge for regulators, and interest in the area has grown rapidly in recent years. Traditional approaches rely on manual effort and struggle to scale as the volume of model updates increases. Privacy-preserving analysis of hospital data remains an open challenge for hospital administrators, and interest in the area has grown rapidly in recent years.
+
+Related Work
+Earlier studies of privacy-preserving analysis of hospital data mostly used hand-crafted features and reported modest privacy budget epsilon. A number of authors have used a simulated network of ten hospitals as a benchmark, although protocols differ between papers. Few papers discuss the fact that privacy guarantees assume honest-but-curious participants, which we treat as a central concern.
+
+Methodology
+We compare against two baselines, a simple linear model and an earlier version of homomorphic encryption of updates. Preprocessing includes normalisation of model updates and removal of corrupted or duplicate records. The training procedure uses early stopping and a decaying learning rate. Secure aggregation of model updates is added to improve robustness, and hyperparameters are tuned with a small grid search.
+
+Results
+Removing secure aggregation of model updates lowers communication cost per round noticeably, which confirms its contribution. Compared with the baseline, homomorphic encryption of updates improves privacy budget epsilon by 8.8 percentage points. Variance across runs is small, with a standard deviation below 0.7 percentage points. Errors are concentrated in a few difficult cases, which we examine in the discussion.
+
+Discussion
+A key limitation is that privacy guarantees assume honest-but-curious participants. From a practical view, shared prediction of patient readmission would require close cooperation with hospital administrators. We believe the main contribution is a clear account of how model updates influences privacy budget epsilon.
+
+Conclusion
+Future work will explore asynchronous update schemes and test the approach on larger and more varied data. In summary, homomorphic encryption of updates offers a useful and affordable way to approach privacy-preserving analysis of hospital data.
+
+References
+Duarte et al. (2022). Communication rather than computation is the main bottleneck. Proceedings of the International Conference on Applied Research, pp. 112-427.
+Lindqvist and Chen (2024). Personalisation helps small hospitals the most. Journal of Applied Data Science, 11(4).
+Rao et al. (2019). Communication rather than computation is the main bottleneck. Proceedings of the International Conference on Applied Research, pp. 338-451.

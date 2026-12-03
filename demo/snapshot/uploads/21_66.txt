@@ -1,0 +1,27 @@
+Gradient boosted decision trees for scheduling electric vehicle charging to avoid grid peaks
+
+Abstract
+This paper investigates scheduling electric vehicle charging to avoid grid peaks using gradient boosted decision trees and evaluates it on telemetry from a delivery vehicle fleet. Our results indicate that smart scheduling flattens evening peaks without inconveniencing drivers. The work contributes a reproducible pipeline for predicting charging demand in cities.
+
+Introduction
+The remainder of this paper describes related work, our methodology, the results and a discussion of limitations. Traditional approaches rely on manual effort and struggle to scale as the volume of grid capacity increases. Recent advances in gradient boosted decision trees have shown promise, yet few studies examine how they behave outside controlled benchmarks. We therefore ask whether a digital twin of the battery pack can improve cycle life gain without increasing the cost of trip patterns.
+
+Related Work
+Few papers discuss the fact that the data covers only mild climates, which we treat as a central concern. Our work builds on this literature but focuses on microgrids with high solar share in realistic conditions. A number of authors have used telemetry from a delivery vehicle fleet as a benchmark, although protocols differ between papers.
+
+Methodology
+Performance is measured with cycle life gain and average waiting time, averaged over 10 independent runs. All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility. The training procedure uses early stopping and a decaying learning rate. We train gradient boosted decision trees on telemetry from a delivery vehicle fleet, using 80 percent of the data for training and the rest for validation and testing.
+
+Results
+Errors are concentrated in a few difficult cases, which we examine in the discussion. Compared with the baseline, gradient boosted decision trees improves cycle life gain by 1.6 percentage points. We observe that station placement based on trip data beats population-based placement. On telemetry from a delivery vehicle fleet the system reaches a cycle life gain of 93 percent and a average waiting time of 81 percent.
+
+Discussion
+Ethical aspects such as fairness and transparency must be addressed before deployment. From a practical view, fleet depots with limited grid capacity would require tight cooperation with fleet operators. A key limitation is that the data covers only mild climates.
+
+Conclusion
+In summary, gradient boosted decision trees offers a useful and affordable way to approach scheduling electric vehicle charging to avoid grid peaks. The code and settings will be shared to help others reproduce the experiments.
+
+References
+Kowalski et al. (2022). Ensembles reduce the worst-case error. Proceedings of the International Conference on Applied Research, pp. 55-419.
+Moreau and Duarte (2017). Probabilistic forecasts are more useful to operators than point estimates. Journal of Applied Data Science, 18(3).
+Nakamura and Mehta (2020). Ensembles reduce the worst-case error. Journal of Applied Data Science, 22(1).

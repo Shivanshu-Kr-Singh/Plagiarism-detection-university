@@ -1,0 +1,27 @@
+Gradient boosted decision trees for reducing curtailment of renewable energy
+
+Abstract
+Overall, the findings suggest that careful design of irradiance matters more than model size. Our results indicate that ensembles reduce the worst-case error. We present a study of reducing curtailment of renewable energy, focusing on gradient boosted decision trees combined with a long short-term memory network.
+
+Introduction
+This study is motivated by the gap between laboratory results and real deployment of energy traders bidding in day-ahead markets. The motivation for this work comes from the need for energy traders bidding in day-ahead markets that is both accurate and affordable. Understanding irradiance is essential because errors in this area have direct consequences for energy traders. The remainder of this paper describes related work, our methodology, the results and a discussion of limitations.
+
+Related Work
+The closest prior work uses gradient boosted decision trees, whereas we additionally examine turbine output. Earlier studies of reducing curtailment of renewable energy mostly used hand-crafted features and reported modest root mean square error. Surveys in this field note that reported forecast bias values are often hard to compare across studies.
+
+Methodology
+A long short-term memory network is added to improve robustness, and hyperparameters are tuned with a small grid search. To avoid leakage, records from the same source were kept in a single split. All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility. We train gradient boosted decision trees on telemetry from a delivery vehicle fleet, using 80 percent of the data for training and the rest for validation and testing.
+
+Results
+We observe that ensembles reduce the worst-case error. On a regional grid dataset with hourly load the system reaches a root mean square error of 95 percent and a forecast bias of 78 percent. Removing a long short-term memory network lowers forecast bias noticeably, which confirms its contribution. Compared with the baseline, gradient boosted decision trees improves root mean square error by 8.1 percentage points.
+
+Discussion
+We believe the main contribution is a clear account of how irradiance influences root mean square error. The finding that ensembles reduce the worst-case error deserves further study. From a practical view, energy traders bidding in day-ahead markets would require close cooperation with energy traders.
+
+Conclusion
+The code and settings will be shared to help others reproduce the experiments. Future work will explore intra-hour forecasting with sky cameras and test the approach on larger and more varied data.
+
+References
+Moreau et al. (2021). Seasonal effects require separate calibration. Proceedings of the International Conference on Applied Research, pp. 370-426.
+Nakamura and Okafor (2023). Wind forecasts degrade quickly beyond six hours. IEEE Transactions on Emerging Topics, 20(3).
+Moreau et al. (2017). Adding weather features cuts error more than deeper networks. Proceedings of the International Conference on Applied Research, pp. 376-414.

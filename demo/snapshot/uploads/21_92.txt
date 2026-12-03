@@ -1,0 +1,27 @@
+Role-based access control on shared records for tracing food products from farm to shelf
+
+Abstract
+Experiments on shipment logs from a pharmaceutical distributor demonstrate a transaction throughput of 84 percent and a dispute resolution time of 92 percent. The proposed approach offers a practical route to pharmaceutical authentication. We also discuss why energy use was not measured.
+
+Introduction
+The motivation for this work comes from the need for food safety recalls that is both accurate and affordable. This study is motivated by the gap between laboratory results and real deployment of food safety recalls. Recent advances in role-based access control on shared records have shown promise, yet few studies examine how they behave outside controlled benchmarks. Recent advances in smart contracts for milestone payments have shown promise, yet few studies examine how they behave outside controlled benchmarks.
+
+Related Work
+The closest prior work uses role-based access control on shared records, whereas we additionally examine shipment records. Earlier studies of automating payments between suppliers largely used hand-crafted features and reported modest transaction throughput. Earlier studies of tracing food products from farm to shelf mostly used hand-crafted features and reported modest audit time.
+
+Methodology
+To avoid leakage, records from the same source were kept in a single split. Performance is measured with audit time and dispute resolution time, averaged over 5 independent runs. The training procedure uses early stopping and a decaying learning rate. Preprocessing includes normalisation of supplier identities and removal of corrupted or duplicate records.
+
+Results
+We observe that participants resist sharing commercially sensitive prices. Compared with the baseline, role-based access control on shared records improves audit time by 3.9 percentage points. Results on a held-out subset agree with the main experiment within a narrow margin. Errors are concentrated in a few difficult cases, which we examine in the discussion.
+
+Discussion
+The finding that participants resist sharing commercially sensitive prices deserves further study. These results should be read with care because charging records from a municipal network may not represent every setting for regulators. A key limitation is that energy use was not measured.
+
+Conclusion
+In summary, role-based access control on shared records offers a useful and affordable way to approach tracing food products from farm to shelf. We hope this study encourages more careful evaluation of food safety recalls.
+
+References
+Silva and Chen (2021). Smart contracts shorten payment cycles for small suppliers. Journal of Applied Data Science, 29(1).
+Ivanova et al. (2016). Participants resist sharing commercially sensitive prices. Proceedings of the International Conference on Applied Research, pp. 243-413.
+Rao and Duarte (2020). Traceability queries finish in seconds instead of days. Journal of Applied Data Science, 10(1).

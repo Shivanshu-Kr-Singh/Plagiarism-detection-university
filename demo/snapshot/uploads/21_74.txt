@@ -1,0 +1,27 @@
+Quantile regression forests for estimating ramp events in wind farms
+
+Abstract
+We also discuss why grid constraints were simplified. The proposed approach offers a practical route to battery warranty assessment. The work contributes a reproducible pipeline for estimating ramp events in wind farms.
+
+Introduction
+Understanding irradiance is essential because errors in this area have direct consequences for utility customers. Estimating ramp events in wind farms remains an open challenge for utility customers, and interest in the area has grown rapidly in recent years. We therefore ask whether a digital twin of the battery pack can improve cycle life gain without increasing the cost of degradation curves. Recent advances in quantile regression forests have shown promise, yet few studies examine how they behave outside controlled benchmarks.
+
+Related Work
+Our work builds on this literature but focuses on battery warranty assessment in realistic conditions. A number of authors have used the Global Energy Forecasting Competition data as a benchmark, although protocols differ between papers. Earlier studies of estimating ramp events in wind farms mostly used hand-crafted features and reported modest mean absolute error.
+
+Methodology
+Performance is measured with cycle life gain and average waiting time, averaged over 5 independent runs. Preprocessing includes normalisation of irradiance and removal of corrupted or duplicate records. Performance is measured with mean absolute error and pinball loss, averaged over 10 independent runs. A temporal convolutional network is added to improve robustness, and hyperparameters are tuned with a small grid search.
+
+Results
+We observe that seasonal effects require separate calibration. Errors are concentrated in a few difficult cases, which we examine in the discussion. Results on a held-out subset agree with the main experiment within a narrow margin. On the Global Energy Forecasting Competition data the system reaches a mean absolute error of 92 percent and a pinball loss of 87 percent.
+
+Discussion
+From a practical view, battery warranty assessment would require close cooperation with utility customers. Ethical aspects such as fairness and transparency must be addressed before deployment. A key limitation is that the data covers only mild climates.
+
+Conclusion
+Future work will explore vehicle-to-grid services and test the approach on larger and more varied data. We hope this study encourages more careful evaluation of battery warranty assessment.
+
+References
+Haddad and Okafor (2021). State-of-charge estimates drift without periodic recalibration. IEEE Transactions on Emerging Topics, 27(4).
+Ivanova and Duarte (2022). Station placement based on trip data beats population-based placement. IEEE Transactions on Emerging Topics, 14(1).
+Moreau and Nakamura (2024). Smart scheduling flattens evening peaks without inconveniencing drivers. IEEE Transactions on Emerging Topics, 21(3).

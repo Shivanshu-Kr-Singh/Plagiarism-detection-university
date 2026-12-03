@@ -1,0 +1,27 @@
+An attention-based vision transformer for privacy-preserving analysis of hospital data
+
+Abstract
+We present a study of privacy-preserving analysis of hospital data, focusing on an attention-based vision transformer combined with personalised federated models. The proposed approach offers a practical route to automatic prioritisation of urgent scans. Overall, the findings suggest that careful design of radiographs matters more than model size.
+
+Introduction
+Understanding communication rounds is essential because errors in this area have direct consequences for hospital administrators. We therefore ask whether differential privacy with gradient clipping can improve precision at fixed recall without increasing the cost of patient records. Traditional approaches rely on manual effort and struggle to scale as the volume of radiographs increases. Privacy-preserving analysis of hospital data remains an open challenge for radiologists, and interest in the area has grown rapidly in recent years.
+
+Related Work
+A number of authors have used the NIH ChestX-ray14 collection as a benchmark, although protocols differ between papers. Earlier studies of privacy-preserving analysis of hospital data mostly used hand-crafted features and reported modest worst-site accuracy. A number of authors have used partitioned MIMIC-III records as a benchmark, although protocols differ between papers.
+
+Methodology
+Preprocessing includes normalisation of radiographs and removal of corrupted or duplicate records. Personalised federated models is added to improve robustness, and hyperparameters are tuned with a small grid search. We train an attention-based vision transformer on partitioned MIMIC-III records, using 70 percent of the data for training and the rest for validation and testing. We compare against two baselines, a simple linear model and an earlier version of personalised federated models.
+
+Results
+Removing personalised federated models lowers privacy budget epsilon noticeably, which confirms its contribution. On partitioned MIMIC-III records the system reaches a worst-site accuracy of 94 percent and a privacy budget epsilon of 75 percent. Errors are concentrated in a few difficult cases, which we examine in the discussion. We observe that label noise in automatically mined reports limits accuracy.
+
+Discussion
+These results should be read with care because partitioned MIMIC-III records may not represent every setting for radiologists. We believe the main contribution is a clear account of how radiographs influences worst-site accuracy. From a practical view, automatic prioritisation of urgent scans would require close cooperation with radiologists.
+
+Conclusion
+We hope this study encourages more careful evaluation of automatic prioritisation of urgent scans. Future work will explore deployment in a real hospital consortium and test the approach on larger and more varied data.
+
+References
+Haddad et al. (2021). Models trained at one hospital lose accuracy at another. Proceedings of the International Conference on Applied Research, pp. 259-435.
+Ivanova and Okafor (2025). Pretraining on natural images speeds up convergence. IEEE Transactions on Emerging Topics, 30(3).
+Haddad et al. (2024). Models trained at one hospital lose accuracy at another. Proceedings of the International Conference on Applied Research, pp. 373-401.

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { useTheme } from '../context/ThemeContext';
 import axios from 'axios';
-import { API_BASE } from '../config';
+import { API_BASE, DEMO, DEMO_ACCOUNT } from '../config';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -14,18 +14,17 @@ const Login = () => {
   const { showToast } = useToast();
   const { darkMode, toggleDarkMode } = useTheme();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const signIn = async (user, pass) => {
     setLoading(true);
     try {
-      const response = await axios.post(`${API_BASE}/api/login`, { username, password });
+      const response = await axios.post(`${API_BASE}/api/login`, { username: user, password: pass });
       if (response.status === 200) {
         const { user_id, role, access_token } = response.data;
         localStorage.setItem('access_token', access_token);
         localStorage.setItem('user_id', user_id);
         localStorage.setItem('role', role);
-        localStorage.setItem('username', username);
-        showToast(`Welcome back, ${username}!`, 'success');
+        localStorage.setItem('username', user);
+        showToast(`Welcome back, ${user}!`, 'success');
         const r = role.toLowerCase();
         if (r.includes('admin')) navigate('/admin');
         else if (r.includes('instructor')) navigate('/instructor');
@@ -42,6 +41,11 @@ const Login = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    return signIn(username, password);
   };
 
   return (
@@ -116,6 +120,22 @@ const Login = () => {
           </div>
 
           <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">Sign in</h2>
+          {DEMO && (
+            <div className="mb-6 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/20 p-4">
+              <p className="text-sm font-semibold text-indigo-900 dark:text-indigo-100">Live demo, read only</p>
+              <p className="text-xs text-indigo-800/80 dark:text-indigo-200/80 mt-1">
+                A mock class of 50 students and one research paper each, with real similarity scores. Click through the
+                collusion graph, open a student&apos;s paper and ask for an explanation. Nothing you do is saved.
+              </p>
+              <button type="button" disabled={loading} onClick={() => signIn(DEMO_ACCOUNT.username, DEMO_ACCOUNT.password)}
+                className="mt-3 w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition disabled:opacity-50">
+                Explore as instructor ({DEMO_ACCOUNT.name})
+              </button>
+              <p className="text-[11px] text-indigo-800/70 dark:text-indigo-200/70 mt-2">
+                Or sign in yourself: {DEMO_ACCOUNT.username} / {DEMO_ACCOUNT.password}
+              </p>
+            </div>
+          )}
           <p className="text-gray-500 dark:text-gray-400 mb-8 text-sm">Use your university credentials to access the portal.</p>
 
           <form onSubmit={handleLogin} className="space-y-5">

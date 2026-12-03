@@ -1,0 +1,27 @@
+Quantile regression forests for extending battery life under fast charging
+
+Abstract
+Overall, the findings suggest that careful design of charging sessions matters more than model size. Our results indicate that smart scheduling flattens evening peaks without inconveniencing drivers. The work contributes a reproducible pipeline for extending battery life under fast charging.
+
+Introduction
+This study is motivated by the gap between laboratory results and real deployment of demand response programmes. The remainder of this paper describes related work, our methodology, the results and a discussion of limitations. Recent advances in quantile regression forests have shown promise, yet few studies examine how they behave outside controlled benchmarks. Understanding charging sessions is essential because errors in this area have direct consequences for city planners.
+
+Related Work
+Earlier studies of extending battery life under fast charging mostly used hand-crafted features and reported modest cycle life gain. Few papers discuss the fact that extreme weather events are rare in the data, which we treat as a central concern. Surveys in this field note that reported cost per charged kilowatt hour values are often hard to compare across studies.
+
+Methodology
+Performance is measured with cycle life gain and cost per charged kilowatt hour, averaged over 10 independent runs. We train quantile regression forests on telemetry from a delivery vehicle fleet, using 80 percent of the data for training and the rest for validation and testing. The training procedure uses early stopping and a decaying learning rate. A digital twin of the battery pack is added to improve robustness, and hyperparameters are tuned with a small grid search.
+
+Results
+Removing a digital twin of the battery pack lowers cost per charged kilowatt hour noticeably, which confirms its contribution. Variance across runs is small, with a standard deviation below 1.7 percentage points. Results on a held-out subset agree with the main experiment within a narrow margin. We observe that smart scheduling flattens evening peaks without inconveniencing drivers.
+
+Discussion
+From a practical view, demand response programmes would require close cooperation with city planners. From a practical view, fleet depots with limited grid capacity would require close cooperation with fleet operators. Ethical aspects such as fairness and transparency must be addressed before deployment.
+
+Conclusion
+In summary, quantile regression forests offers a useful and affordable way to approach extending battery life under fast charging. We hope this study encourages more careful evaluation of demand response programmes.
+
+References
+Okafor and Rao (2017). Probabilistic forecasts are more useful to operators than point estimates. IEEE Transactions on Emerging Topics, 17(1).
+Nakamura and Chen (2025). Ensembles reduce the worst-case error. IEEE Transactions on Emerging Topics, 26(1).
+Mehta and Lindqvist (2021). Wind forecasts degrade quickly beyond six hours. Journal of Applied Data Science, 33(3).

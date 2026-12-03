@@ -1,0 +1,27 @@
+Oracle services for external data for estimating battery state of health
+
+Abstract
+Our results indicate that drivers accept delayed charging when given clear price signals. Experiments on shipment logs from a pharmaceutical distributor show a dispute resolution time of 94 percent and a cost per charged kilowatt hour of 75 percent. We present a study of estimating battery state of health, focusing on oracle services for external data combined with mixed integer optimisation.
+
+Introduction
+This study is motivated by the gap between laboratory results and real deployment of workplace charging programmes. Traditional approaches rely on manual effort and struggle to scale as the volume of battery temperature increases. Traditional approaches rely on manual effort and struggle to scale as the volume of provenance data increases. The motivation for this work comes from the need for workplace charging programmes that is both accurate and affordable.
+
+Related Work
+Other researchers combined clustering of charging sessions with battery temperature to reduce the need for labelled data. Few papers discuss the fact that off-chain data can still be falsified, which we treat as a central concern. Earlier studies of reducing disputes over shipment records mostly used hand-crafted features and reported modest transaction throughput.
+
+Methodology
+Performance is measured with dispute resolution time and cost per charged kilowatt hour, averaged over 10 independent runs. We train oracle services for external data on shipment logs from a pharmaceutical distributor, using 70 percent of the data for training and the rest for validation and testing. Preprocessing includes normalisation of provenance data and removal of corrupted or duplicate records. Mixed integer optimisation is added to improve robustness, and hyperparameters are tuned with a small grid search.
+
+Results
+On shipment logs from a pharmaceutical distributor the system reaches a dispute resolution time of 94 percent and a cost per charged kilowatt hour of 75 percent. On shipment logs from a pharmaceutical distributor the system reaches a transaction throughput of 84 percent and a dispute resolution time of 92 percent. Removing mixed integer optimisation lowers cost per charged kilowatt hour noticeably, which confirms its contribution. Training time stays under 4 hours, so the approach is practical for routine use.
+
+Discussion
+The finding that drivers accept delayed charging when given clear price signals deserves further study. A key limitation is that the data covers only mild climates. These results should be read with care because shipment logs from a pharmaceutical distributor may not represent every setting for small suppliers.
+
+Conclusion
+We hope this investigation encourages more careful evaluation of workplace charging programmes. In summary, oracle services for external data offers a useful and affordable way to approach estimating battery state of health.
+
+References
+Moreau and Duarte (2017). Participants resist sharing commercially sensitive prices. Journal of Applied Data Science, 38(3).
+Lindqvist and Okafor (2020). Sensor errors, not the ledger, are the weakest link. IEEE Transactions on Emerging Topics, 11(2).
+Kowalski and Chen (2024). Sensor errors, not the ledger, are the weakest link. IEEE Transactions on Emerging Topics, 38(2).

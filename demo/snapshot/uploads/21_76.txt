@@ -1,0 +1,27 @@
+Gradient boosted decision trees for reducing curtailment of renewable energy
+
+Abstract
+The proposed approach offers a practical route to microgrids with high solar share. We present a study of reducing curtailment of renewable energy, focusing on gradient boosted decision trees combined with a transformer for time series. This paper investigates reducing curtailment of renewable energy using gradient boosted decision trees and evaluates it on ten years of turbine records from a coastal wind farm.
+
+Introduction
+Recent advances in gradient boosted decision trees have shown promise, yet few studies examine how they behave outside controlled benchmarks. Understanding irradiance is essential because errors in this area have direct consequences for energy traders. Reducing curtailment of renewable energy remains an open challenge for energy traders, and interest in the area has grown rapidly in recent years. The motivation for this work comes from the need for microgrids with high solar share that is both accurate and affordable.
+
+Related Work
+Other researchers combined a transformer for time series with irradiance to reduce the need for labelled data. A number of authors have used ten years of turbine records from a coastal wind farm as a benchmark, although protocols differ between papers. Surveys in this field note that reported forecast bias values are often hard to compare across studies.
+
+Methodology
+The training procedure uses early stopping and a decaying learning rate. We compare against two baselines, a simple linear model and an earlier version of gradient boosted decision trees. To avoid leakage, records from the same source were kept in a single split. All experiments were run on a single workstation with one GPU, and random seeds were fixed for reproducibility.
+
+Results
+We observe that adding weather features cuts error more than deeper networks. Results on a held-out subset agree with the main experiment within a narrow margin. Training time stays under 4 hours, so the approach is practical for routine use. We observe that seasonal effects require separate calibration.
+
+Discussion
+Ethical aspects such as fairness and transparency must be addressed before deployment. The finding that adding weather features cuts error more than deeper networks deserves further study. From a practical view, microgrids with high solar share would require close cooperation with energy traders.
+
+Conclusion
+The code and settings will be shared to help others reproduce the experiments. We hope this study encourages more careful evaluation of microgrids with high solar share.
+
+References
+Moreau and Rao (2020). Smart scheduling flattens evening peaks without inconveniencing drivers. Journal of Applied Data Science, 22(3).
+Duarte and Chen (2023). Temperature is the strongest predictor of degradation. IEEE Transactions on Emerging Topics, 37(2).
+Rao et al. (2021). State-of-charge estimates drift without periodic recalibration. Proceedings of the International Conference on Applied Research, pp. 213-433.

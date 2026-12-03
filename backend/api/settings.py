@@ -64,4 +64,9 @@ ENABLE_DEMO_TOOLS: bool = _bool("ENABLE_DEMO_TOOLS", False)
 USE_CODEBERT: bool = _bool("USE_CODEBERT", False)
 USE_GNN: bool = _bool("USE_GNN", False)
 
+# Public read-only demo: every write is refused except login and "explain this flag".
+DEMO_MODE: bool = _bool("DEMO_MODE", False)
+# Folder with the built React app. When set, the API also serves the website (single-container deployments).
+FRONTEND_DIR: str = os.getenv("FRONTEND_DIR", "")
+
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()

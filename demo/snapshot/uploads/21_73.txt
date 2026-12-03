@@ -1,0 +1,27 @@
+Model predictive control for wind power prediction for grid balancing
+
+Abstract
+We present a study of wind power prediction for grid balancing, focusing on model predictive control combined with a digital twin of the battery pack. This paper investigates wind power prediction for grid balancing using model predictive control and evaluates it on charging records from a municipal network. Experiments on charging records from a municipal network show a cycle life gain of 79 percent and a average waiting time of 87 percent.
+
+Introduction
+This study is motivated by the gap between laboratory results and real deployment of grid operators scheduling reserves. The remainder of this paper describes related work, our methodology, the results and a discussion of limitations. We therefore ask whether a digital twin of the battery pack can improve cycle life gain without increasing the cost of degradation curves. The motivation for this work comes from the need for grid operators scheduling reserves that is both accurate and affordable.
+
+Related Work
+A number of authors have used charging records from a municipal network as a benchmark, although protocols differ between papers. Other researchers combined a digital twin of the battery pack with grid capacity to reduce the need for labelled data. Our work builds on this literature but focuses on grid operators scheduling reserves in realistic conditions.
+
+Methodology
+Performance is measured with cycle life gain and average waiting time, averaged over 5 independent runs. The training procedure uses early stopping and a decaying learning rate. We compare against two baselines, a simple linear model and an earlier version of model predictive control. Preprocessing includes normalisation of grid capacity and removal of corrupted or duplicate records.
+
+Results
+Training time stays under 2 hours, so the approach is practical for routine use. On charging records from a municipal network the system reaches a cycle life gain of 79 percent and a average waiting time of 87 percent. Results on a held-out subset agree with the main experiment within a narrow margin. Variance across runs is small, with a standard deviation below 0.9 percentage points.
+
+Discussion
+These results should be read with care because charging records from a municipal network may not represent every setting for city planners. We believe the main contribution is a clear account of how grid capacity influences cycle life gain. A key limitation is that the data covers only mild climates.
+
+Conclusion
+The code and settings will be shared to help others reproduce the experiments. Future work will explore bidirectional charging pilots and test the approach on larger and more varied data.
+
+References
+Chen and Haddad (2022). State-of-charge estimates drift without periodic recalibration. Journal of Applied Data Science, 33(1).
+Ivanova and Lindqvist (2021). State-of-charge estimates drift without periodic recalibration. IEEE Transactions on Emerging Topics, 11(3).
+Silva and Rao (2022). State-of-charge estimates drift without periodic recalibration. IEEE Transactions on Emerging Topics, 29(2).

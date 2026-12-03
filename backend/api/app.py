@@ -1,11 +1,13 @@
 import logging
 from typing import Any
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import settings
 from .database import get_db_connection
+from .frontend import mount_frontend
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_explain import router as explain_router
@@ -38,8 +40,23 @@ app.add_middleware(
 )
 
 
-@app.get("/")
+# In a public demo nothing may change. Reads, signing in and "explain this flag" (which only
+# computes a score) stay available; every other write is refused before it reaches a route.
+_DEMO_WRITABLE = {"/api/login", "/api/explain/compare"}
+
+
+@app.middleware("http")
+async def read_only_demo(request: Request, call_next):
+    is_write = request.method not in {"GET", "HEAD", "OPTIONS"}
+    if settings.DEMO_MODE and is_write and request.url.path not in _DEMO_WRITABLE:
+        return JSONResponse(status_code=403, content={"detail": "This is a read-only demo. Changes are disabled."})
+    return await call_next(request)
+
+
+@app.get("/api", include_in_schema=False)
+@app.get("/", include_in_schema=False)
 def read_root() -> dict[str, str]:
+    # "/" is replaced by the website when FRONTEND_DIR is set (see mount_frontend below)
     return {"message": "Welcome to the Plagiarism LMS API. The system is running."}
 
 
@@ -81,3 +98,8 @@ app.include_router(
     explain_router, prefix="/api/explain", tags=["Explainability"],
     dependencies=[Depends(require_roles("TA", "Instructor", "Admin"))],
 )
+
+if settings.FRONTEND_DIR:
+    # Must come last: it answers every path that no route above claimed.
+    app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) != "/"]
+    mount_frontend(app, settings.FRONTEND_DIR)
