@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import threading
 from collections import OrderedDict
 from typing import Any
 
@@ -29,6 +30,7 @@ class SemanticComparator:
         logger.info("Loading semantic model %s", model_name)
         self.model: Any = SentenceTransformer(model_name)
         self._cache: OrderedDict[str, Any] = OrderedDict()
+        self._cache_lock = threading.Lock()  # background comparison jobs run in parallel threads
 
     @staticmethod
     def _chunk(text: str, words_per_chunk: int = SEMANTIC_CHUNK_WORDS) -> list[str]:
@@ -47,13 +49,16 @@ class SemanticComparator:
         O(documents).
         """
         key = hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()
-        if key in self._cache:
-            self._cache.move_to_end(key)
-            return self._cache[key]
+        with self._cache_lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                self._cache.move_to_end(key)
+                return cached
         embedding = self.model.encode(self._chunk(text), convert_to_tensor=True).mean(dim=0)
-        self._cache[key] = embedding
-        if len(self._cache) > _CACHE_SIZE:
-            self._cache.popitem(last=False)
+        with self._cache_lock:
+            self._cache[key] = embedding
+            while len(self._cache) > _CACHE_SIZE:
+                self._cache.popitem(last=False)
         return embedding
 
     def calculate_semantic_similarity(self, text1: str, text2: str) -> float:

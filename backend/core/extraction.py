@@ -120,6 +120,48 @@ def extract_code_raw(file_path: str) -> str:
     return _read_text_file(file_path)
 
 
+MAX_DISPLAY_CHARS = 200_000
+
+
+def extract_display_text(file_path: str) -> str:
+    """Return a submission's text as a person would read it.
+
+    Unlike :func:`extract_file`, nothing is lowercased or stripped of punctuation,
+    so headings, paragraphs and code keep their shape.
+
+    Args:
+        file_path: Path to a supported file.
+
+    Returns:
+        The text, cut to ``MAX_DISPLAY_CHARS`` characters.
+
+    Raises:
+        UnsupportedFileTypeError: If the extension is not supported.
+        ExtractionError: If the file cannot be read or parsed.
+    """
+    ext = os.path.splitext(file_path)[1].lower()
+    if ext == ".pdf":
+        try:
+            import pymupdf
+
+            with pymupdf.open(file_path) as doc:
+                text = "\n".join(page.get_text() for page in doc)
+        except Exception as exc:  # PyMuPDF raises several unrelated exception types
+            raise ExtractionError(f"Could not read PDF '{os.path.basename(file_path)}': {exc}") from exc
+    elif ext == ".docx":
+        try:
+            from docx import Document
+
+            text = "\n".join(p.text for p in Document(file_path).paragraphs)
+        except Exception as exc:  # python-docx raises several unrelated exception types
+            raise ExtractionError(f"Could not read DOCX '{os.path.basename(file_path)}': {exc}") from exc
+    elif ext == ".txt" or ext in CODE_EXTENSIONS:
+        text = _read_text_file(file_path)
+    else:
+        raise UnsupportedFileTypeError(f"Unsupported file type '{ext or '(none)'}'")
+    return text[:MAX_DISPLAY_CHARS]
+
+
 def extract_file(file_path: str) -> ExtractedFile:
     """Extract content from any supported file, dispatching on its extension.
 

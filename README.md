@@ -243,7 +243,23 @@ The seed data ships with sample users. Their passwords are stored as bcrypt hash
 | TA | `ashwini_ta` | `hash_ashwini` |
 | Student | `daksh_student` | `hash_daksh` |
 
+These come from `database/schema.sql`. If you load the 50-student demo class below with `--wipe`, they are replaced by the accounts it creates.
+
 To use the in-app SQL playground and lock demo, set `ENABLE_DEMO_TOOLS=true` in `.env`.
+
+### Demo class: 50 students, one research paper
+
+For a graph with something to look at, `scripts/demo_data/seed_demo.py` fills a running stack with one instructor, one course, one assignment and 50 students who each upload a research paper. Everything goes through the app's own API, so the 1,225 similarity reports are produced by the real engine.
+
+```bash
+pip install httpx
+docker compose up -d
+python scripts/demo_data/seed_demo.py --wipe --yes   # --wipe DELETES all instructors, students and assignments first
+```
+
+The papers are generated from five topics. Within a topic, each student copies a different share of an earlier student's sentences and rewords some of them, and each paper blends in vocabulary from a neighbouring topic, so pairwise scores run from about 30% to about 73% instead of falling into two clumps. Moving the slider on the **Collusion Graph** tab takes the graph from a dense network (578 links at 30%) to a few strong pairs (2 links at 70%). The graph is interactive, in the style of Neo4j: scroll to zoom, drag the background to pan, drag a node to move it (double-click to release it), and hover a student to light up their neighbourhood. Click any student, then **See submission**, to read their paper.
+
+Log in as `prof_meera` / `demo-pass-123`. Students are `<firstname>.<lastname>` with the same password, for example `aarav.sharma`.
 
 ### Tests and lint
 

@@ -35,7 +35,15 @@ class FakeCursor:
 
     def execute(self, sql, params=()):
         sql = " ".join(sql.split())
-        if "FROM submission s JOIN student st" in sql:
+        if "FROM submission s JOIN student st" in sql and "WHERE s.submission_id" in sql:
+            row = next((r for r in SUBMISSIONS if r["submission_id"] == params[0]), None)
+            self._rows = [{**row, "roll_number": "R1", "is_late": 0}] if row else []
+        elif "FROM similarityreport r JOIN submission other" in sql:
+            self._rows = [
+                {"submission_id": 3, "student_name": "Chen", "similarity_percentage": 88},
+                {"submission_id": 2, "student_name": "Ben", "similarity_percentage": 95},
+            ]
+        elif "FROM submission s JOIN student st" in sql:
             self._rows = [r for r in SUBMISSIONS if r["assignment_id"] == params[0]]
         elif "FROM similarityreport r JOIN submission s" in sql:
             self._rows = REPORTS if params[0] == 5 else []
@@ -203,3 +211,42 @@ class TestExplainEndpoint:
             "/api/explain/compare", headers=auth("Student"), json={"submission_id_a": 1, "submission_id_b": 2}
         )
         assert res.status_code == 403
+
+
+class TestSubmissionView:
+    @pytest.fixture
+    def uploads(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("api.settings.UPLOAD_DIR", tmp_path)
+        paper = tmp_path / "5_1.txt"
+        paper.write_text("Title of the Paper\n\nAbstract\nThis Is Mixed-Case text, with punctuation.\n")
+        SUBMISSIONS[0]["file_path"] = str(paper)
+        return tmp_path
+
+    def test_returns_the_paper_readably_and_the_closest_matches(self, client, uploads):
+        body = client.get("/api/graph/submission/1", headers=auth()).json()
+
+        assert body["student_name"] == "Asha"
+        assert body["roll_number"] == "R1"
+        assert body["file_name"] == "5_1.txt" and body["file_type"] == ".txt"
+        assert body["content_error"] is None
+        assert "This Is Mixed-Case text, with punctuation." in body["content"]  # not lowercased or stripped
+        assert [m["student_name"] for m in body["matches"]] == ["Chen", "Ben"]
+        assert body["matches"][0]["similarity"] == 0.88
+
+    def test_files_outside_the_upload_folder_are_never_read(self, client, uploads, tmp_path_factory):
+        outside = tmp_path_factory.mktemp("elsewhere") / "secret.txt"
+        outside.write_text("do not leak")
+        SUBMISSIONS[0]["file_path"] = str(outside)
+        body = client.get("/api/graph/submission/1", headers=auth()).json()
+        assert body["content"] is None
+        assert "no longer available" in body["content_error"]
+
+    def test_a_missing_file_is_reported_not_an_error(self, client, uploads):
+        SUBMISSIONS[0]["file_path"] = str(uploads / "gone.txt")
+        res = client.get("/api/graph/submission/1", headers=auth())
+        assert res.status_code == 200 and res.json()["content"] is None
+
+    def test_scope_and_unknown_ids(self, client, uploads):
+        assert client.get("/api/graph/submission/1", headers=auth("Instructor", OUTSIDER)).status_code == 403
+        assert client.get("/api/graph/submission/1", headers=auth("Student")).status_code == 403
+        assert client.get("/api/graph/submission/404", headers=auth()).status_code == 404
