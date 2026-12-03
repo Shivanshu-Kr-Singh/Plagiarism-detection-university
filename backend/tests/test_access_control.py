@@ -43,9 +43,9 @@ class FakeCursor:
             sub = SUBMISSIONS.get(params[0])
             self.row = {"offering_id": ASSIGNMENTS[sub[0]]} if sub else None
             return
-        elif sql.startswith("SELECT a.offering_id FROM submission s JOIN assignment a") and "file_path" in sql:
-            match = next((v for v in SUBMISSIONS.values() if v[1] == params[0]), None)
-            self.row = {"offering_id": ASSIGNMENTS[match[0]]} if match else None
+        elif sql.startswith("SELECT file_path FROM submission WHERE submission_id"):
+            sub = SUBMISSIONS.get(params[0])
+            self.row = {"file_path": sub[1]} if sub else None
             return
         elif sql.startswith("SELECT offering_id FROM enrollment WHERE"):
             by_id = {v: k[1] for k, v in ENROLLMENTS.items()}
@@ -151,17 +151,6 @@ class TestOfferingAccess:
         with pytest.raises(HTTPException):
             access.require_enrollment_access(conn, user("Instructor", 1), 12)
 
-    def test_file_access(self):
-        conn = FakeConn()
-        access.require_file_access(conn, user("TA", 4), "/data/a.py")
-        access.require_file_access(conn, user("Admin", 3), "/anything")
-        with pytest.raises(HTTPException) as exc:
-            access.require_file_access(conn, user("TA", 4), "/data/b.py")
-        assert exc.value.status_code == 403
-        with pytest.raises(HTTPException) as exc:
-            access.require_file_access(conn, user("TA", 4), "/etc/passwd")
-        assert exc.value.status_code == 404
-
     def test_lookups_end_their_implicit_transaction(self):
         FakeConn.commits = 0
         access.has_offering_access(FakeConn(), user("TA", 4), 100)
@@ -222,7 +211,7 @@ class TestRoutes:
         assert client.get("/api/ta/similarity-reports/2", headers=h).status_code == 403
         assert client.get("/api/ta/report/6/6", headers=h).status_code == 403
         assert client.post("/api/ta/grade-submission", headers=h, json={"submission_id": 6, "score": 90}).status_code == 403
-        assert client.get("/api/ta/open-file?path=/data/b.py", headers=h).status_code == 403
+        assert client.get("/api/ta/submission-file/6", headers=h).status_code == 403
         assert client.post("/api/ta/txn/acquire-lock/6", headers=h).status_code == 403
         assert client.post("/api/ta/debug/run-ml/6", headers=h).status_code == 403
 
@@ -243,3 +232,57 @@ class TestRoutes:
     def test_enroll_ignores_a_spoofed_user_id(self, client):
         res = client.post("/api/student/enroll", headers=auth("Student", 7), json={"course_id": 1, "user_id": 8})
         assert res.status_code == 403
+
+
+class TestSubmissionFile:
+    @pytest.fixture
+    def uploads(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("api.settings.UPLOAD_DIR", tmp_path)
+        return tmp_path
+
+    def serve(self, monkeypatch, path, role="TA", user_id=4, submission_id=5):
+        monkeypatch.setitem(SUBMISSIONS, 5, (1, str(path)))
+        app.dependency_overrides[get_db] = lambda: FakeConn()
+        try:
+            return TestClient(app).get(f"/api/ta/submission-file/{submission_id}", headers=auth(role, user_id))
+        finally:
+            app.dependency_overrides.clear()
+
+    def test_text_is_shown_in_the_browser(self, uploads, monkeypatch):
+        (uploads / "paper.txt").write_text("Hello, World!")
+        res = self.serve(monkeypatch, uploads / "paper.txt")
+        assert res.status_code == 200
+        assert res.text == "Hello, World!"
+        assert res.headers["content-type"].startswith("text/plain")
+        assert res.headers["content-disposition"].startswith("inline")
+
+    def test_code_is_shown_as_plain_text_and_word_files_download(self, uploads, monkeypatch):
+        (uploads / "a.py").write_text("print(1)")
+        (uploads / "r.docx").write_bytes(b"PK\x03\x04")
+        assert self.serve(monkeypatch, uploads / "a.py").headers["content-type"].startswith("text/plain")
+        res = self.serve(monkeypatch, uploads / "r.docx")
+        assert res.headers["content-disposition"].startswith("attachment")
+
+    def test_pdf_opens_inline(self, uploads, monkeypatch):
+        (uploads / "r.pdf").write_bytes(b"%PDF-1.4")
+        res = self.serve(monkeypatch, uploads / "r.pdf")
+        assert res.headers["content-type"] == "application/pdf"
+        assert res.headers["content-disposition"].startswith("inline")
+
+    def test_files_outside_the_upload_folder_are_never_served(self, uploads, tmp_path_factory, monkeypatch):
+        secret = tmp_path_factory.mktemp("elsewhere") / "secret.txt"
+        secret.write_text("do not leak")
+        assert self.serve(monkeypatch, secret).status_code == 404
+        assert self.serve(monkeypatch, uploads / ".." / secret.parent.name / "secret.txt").status_code == 404
+
+    def test_missing_file_and_unknown_submission(self, uploads, monkeypatch):
+        assert self.serve(monkeypatch, uploads / "gone.txt").status_code == 404
+        assert self.serve(monkeypatch, uploads / "x.txt", submission_id=404).status_code == 404
+
+    def test_other_courses_and_students_are_refused(self, uploads, monkeypatch):
+        (uploads / "paper.txt").write_text("private")
+        assert self.serve(monkeypatch, uploads / "paper.txt", role="TA", user_id=5).status_code == 403
+        assert self.serve(monkeypatch, uploads / "paper.txt", role="Instructor", user_id=2).status_code == 403
+        assert self.serve(monkeypatch, uploads / "paper.txt", role="Student", user_id=7).status_code == 403
+        assert self.serve(monkeypatch, uploads / "paper.txt", role="Instructor", user_id=1).status_code == 200
+        assert self.serve(monkeypatch, uploads / "paper.txt", role="Admin", user_id=3).status_code == 200

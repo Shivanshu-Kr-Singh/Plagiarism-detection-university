@@ -6,6 +6,7 @@ import SqlQueryPanel from '../components/SqlQueryPanel';
 import TransactionDemo from '../components/TransactionDemo';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
+import { openSubmissionFile } from '../openFile';
 import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || 'A');
@@ -271,11 +272,10 @@ const TADashboard = () => {
     }
   };
 
-  const openFile = (filePath) => {
-    if (!filePath) { showToast('No file path stored.', 'error'); return; }
-    axios.get(`${API_BASE}/api/ta/open-file?path=${encodeURIComponent(filePath)}`)
-      .then(res => showToast(res.data.message || 'File opened.', 'success'))
-      .catch(err => showToast(err.response?.data?.detail || 'Could not open file.', 'error'));
+  const openFile = (submissionId) => {
+    openSubmissionFile(submissionId)
+      .then(message => showToast(message, 'success'))
+      .catch(err => showToast(err.message, 'error'));
   };
 
   if (isLoading) return (
@@ -364,7 +364,7 @@ const TADashboard = () => {
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-3">
                                   <button
-                                    onClick={() => openFile(sub.file_path)}
+                                    onClick={() => openFile(sub.submission_id)}
                                     className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 font-semibold transition"
                                     title={sub.file_path}
                                   >

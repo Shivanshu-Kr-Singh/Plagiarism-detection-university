@@ -6,6 +6,7 @@ import CollusionGraph from '../components/CollusionGraph';
 import SqlQueryPanel from '../components/SqlQueryPanel';
 import axios from 'axios';
 import { openReportInNewTab } from '../openReport';
+import { openSubmissionFile } from '../openFile';
 import { API_BASE } from '../config';
 
 const getSectionLabel = (id) => ({ 1: 'A', 2: 'B', 3: 'C', 4: 'D' }[id] || id || 'A');
@@ -420,11 +421,9 @@ const InstructorDashboard = () => {
                                     </td>
                                     <td className="px-4 py-3">
                                       <button
-                                        onClick={() => {
-                                          if (!sub.file_path) { return; }
-                                          axios.get(`${API_BASE}/api/ta/open-file?path=${encodeURIComponent(sub.file_path)}`)
-                                            .catch(() => {});
-                                        }}
+                                        onClick={() => openSubmissionFile(sub.submission_id)
+                                          .then(message => showToast(message, 'success'))
+                                          .catch(err => showToast(err.message, 'error'))}
                                         className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 font-semibold transition"
                                         title={sub.file_path}
                                       >Open File</button>

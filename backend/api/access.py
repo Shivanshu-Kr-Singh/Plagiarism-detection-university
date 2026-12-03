@@ -155,18 +155,3 @@ def require_report_access(db: MySQLConnection, user: User, report_id: int) -> No
         f"Report {report_id} not found.",
     )
     require_offering_access(db, user, offering)
-
-
-def require_file_access(db: MySQLConnection, user: User, file_path: str) -> None:
-    """Raise 404 unless ``file_path`` belongs to a submission the user may access (admins pass)."""
-    if _is_admin(user):
-        return
-    row = _fetch_one(
-        db,
-        "SELECT a.offering_id FROM submission s JOIN assignment a ON a.assignment_id = s.assignment_id "
-        "WHERE s.file_path = %s LIMIT 1",
-        (file_path,),
-    )
-    if row is None:
-        raise HTTPException(status_code=404, detail="File not found.")
-    require_offering_access(db, user, int(row["offering_id"]))

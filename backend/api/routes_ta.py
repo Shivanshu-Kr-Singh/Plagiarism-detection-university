@@ -1,14 +1,13 @@
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from mysql.connector import Error, MySQLConnection
 
 from . import settings
 from .access import (
     acting_user_id,
     require_assignment_access,
-    require_file_access,
     require_offering_access,
     require_report_access,
     require_submission_access,
@@ -295,25 +294,52 @@ def save_report(report_id: int, threshold: float, is_flagged: int, db: MySQLConn
         cursor.close()
 
 
-@router.get("/open-file")
-def open_file(path: str, db: MySQLConnection = Depends(get_db), current_user: dict = Depends(get_current_user)):
+_TEXT_TYPES = {".txt", ".py", ".java", ".c", ".cpp", ".js", ".ts", ".go", ".rs"}
+_OTHER_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+@router.get("/submission-file/{submission_id}")
+def get_submission_file(
+    submission_id: int,
+    db: MySQLConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     """
-    Opens a submission on the machine running the server with the OS default app.
-    Intended for single-machine/demo deployments (Windows only; os.startfile).
-    The path must resolve to a file inside UPLOAD_DIR.
+    Sends a submitted file to the browser. Text, code and PDF files open in the tab;
+    Word documents download. Only files inside UPLOAD_DIR are served, and only to people
+    who teach, assist in or administer the submission's course.
     """
-    require_file_access(db, current_user, path)
-    uploads_root = settings.UPLOAD_DIR.resolve()
-    target = os.path.realpath(path) if path else ""
-    if not target or not target.startswith(str(uploads_root) + os.sep) or not os.path.isfile(target):
-        raise HTTPException(status_code=404, detail="File not found.")
-    if not hasattr(os, "startfile"):
-        raise HTTPException(status_code=501, detail="Opening files on the server is only supported on Windows.")
+    require_submission_access(db, current_user, submission_id)
+    cursor = db.cursor(dictionary=True)
     try:
-        os.startfile(target)
-        return {"message": f"Opened: {os.path.basename(target)}"}
-    except OSError as e:
-        raise HTTPException(status_code=500, detail=f"Could not open file: {e}")
+        cursor.execute("SELECT file_path FROM submission WHERE submission_id = %s", (submission_id,))
+        row = cursor.fetchone()
+    except Error:
+        raise HTTPException(status_code=500, detail="Could not look up the file.") from None
+    finally:
+        cursor.close()
+
+    uploads_root = str(settings.UPLOAD_DIR.resolve())
+    target = os.path.realpath(row["file_path"]) if row and row["file_path"] else ""
+    if not target.startswith(uploads_root + os.sep) or not os.path.isfile(target):
+        raise HTTPException(status_code=404, detail="The file is no longer available on the server.")
+
+    ext = os.path.splitext(target)[1].lower()
+    if ext in _TEXT_TYPES:
+        media_type, disposition = "text/plain; charset=utf-8", "inline"
+    elif ext == ".pdf":
+        media_type, disposition = _OTHER_TYPES[ext], "inline"
+    elif ext in _OTHER_TYPES:
+        media_type, disposition = _OTHER_TYPES[ext], "attachment"
+    else:
+        media_type, disposition = "application/octet-stream", "attachment"
+    return FileResponse(
+        target, media_type=media_type, filename=os.path.basename(target), content_disposition_type=disposition
+    )
+
 
 # ── Debug / Manual trigger endpoints ─────────────────────────────────────────
 
